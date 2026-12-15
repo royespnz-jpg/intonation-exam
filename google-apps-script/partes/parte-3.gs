@@ -1,66 +1,10 @@
 /* ── Intonation Exam · parte 3 de 6 ── */
 
-function setup() {
-  return withLock_(function () {
-    sheet_('exams');
-    QUESTIONS.forEach(function (q) { readingSheet_(q, true); });
-    reference_('patterns', patternRows_().map(function (r) {
-      return r.slice(0, 4).concat([asText_(r[4]), r[5]]);
-    }), [110, 50, 340, 250, 190, 300]);
-    reference_('rubric', rubric_(), [170, 700]);
-    rootFolder_();
-    const msg = 'Listo: hojas Exams, ' + QUESTIONS.map(function (q) { return LABELS[q]; }).join(', ') +
-      ', Patterns y Rubric, y la carpeta «' + ROOT_FOLDER + '» en tu Drive.' +
-      (hasKey_() ? '' : ' OJO: esta copia no tiene los números de los patrones.') + ' Ahora implementá la aplicación web.';
-    Logger.log(msg);
-    return msg;
-  });
-}
-
-function rubric_() {
-  return [
-    ['Readings 1, 2 and 3', 'Each reading has its tab, with a row for each student. Press ▶ Listen and tick the box of each ' +
-      'sentence said with the intonation of its pattern: the Score is the number of ticks, 0 to ' + MAX[QUESTIONS[0]] +
-      '. The header of each column has the sentence, its pattern and its pitch levels (they are also on the «Patterns» tab). ' +
-      'If no sentence of a reading is right, type 0 in its Score.'],
-    ['Exams', 'The score of each reading, the total and the percentage appear by themselves. “—”: that reading was not ' +
-      'recorded. Blank: it is not scored yet.'],
-    ['Total', TOTAL + ' points, ' + WEIGHT + ' % of the course. Percentage = points × ' + WEIGHT + ' ÷ ' + TOTAL +
-      ', rounded to two decimals.'],
-  ];
-}
-
-/* True when this copy has the pitch levels (the teacher's copy). */
-function hasKey_() {
-  return patternRows_().every(function (r) { return r[4] !== ''; });
-}
-
-function onOpen() {
-  SpreadsheetApp.getUi().createMenu(APP).addItem('Configurar (setup)', 'setup').addToUi();
-}
-
-function doGet() {
-  const name = SpreadsheetApp.getActiveSpreadsheet().getName();
-  return json_({ ok: true, app: APP, sheet: name, version: VERSION, key: hasKey_() });
-}
-
-function doPost(e) {
-  try {
-    const data = JSON.parse((e && e.postData && e.postData.contents) || '{}');
-    if (data.type === 'start') return json_(withLock_(function () { return start_(data); }));
-    if (data.type === 'recording') return json_(recording_(data));
-    if (data.type === 'finish') return json_(withLock_(function () { return finish_(data); }));
-    throw new Error('Pedido desconocido: ' + String(data.type));
-  } catch (err) {
-    return json_({ ok: false, error: err.message });
-  }
-}
-
 /* ─── requests ─── */
 
 function start_(d) {
   const who = person_(d);
-  const sheet = sheet_('exams');
+  const sheet = examsSheet_();
   if (findRow_(sheet, EX.attempt, who.attempt)) return { ok: true, duplicate: true };
   addExam_(sheet, who, d.startedAt, d.demo ? 'demo' : 'started');
   return { ok: true };
@@ -68,7 +12,7 @@ function start_(d) {
 
 function finish_(d) {
   const who = person_(d);
-  const sheet = sheet_('exams');
+  const sheet = examsSheet_();
   const row = findRow_(sheet, EX.attempt, who.attempt) || addExam_(sheet, who, d.finishedAt, 'started');
   const status = sheet.getRange(row, EX.status);
   status.setValue(String(status.getValue()).indexOf('demo') === 0 ? 'demo · finished' : 'finished');
@@ -78,29 +22,45 @@ function finish_(d) {
   return { ok: true };
 }
 
-/* A row of «Exams»: the score of each reading comes from its tab; then the total and the percentage. */
+/* A row of «Exams»: the score comes from the «Reading» tab; then the percentage. */
 function addExam_(sheet, who, when, status) {
   const row = [date_(when), text_(who.student), text_(who.group), status];
   while (row.length < EX.folder - 1) row.push('');
   sheet.appendRow(row.concat([studentFolder_(who).getUrl(), who.attempt]));
   const r = sheet.getLastRow();
-  sheet.getRange(r, EX.first, 1, EX.pct - EX.first + 1).setFormulas([examFormulas_(r)]);
+  const tab = "'" + LABELS[QUESTIONS[0]] + "'!";
+  const score = col_(EX.score) + r;
+  sheet.getRange(r, EX.score, 1, 2).setFormulas([[
+    '=IFERROR(INDEX(' + tab + col_(RD.score) + ':' + col_(RD.score) + ',MATCH($' + col_(EX.attempt) + r + ',' + tab +
+      col_(RD.attempt) + ':' + col_(RD.attempt) + ',0)),"—")',
+    '=IF(ISNUMBER(' + score + '),ROUND(' + score + '*' + WEIGHT + '/' + TOTAL + ',2),"")',
+  ]]);
   return r;
 }
 
-function examFormulas_(r) {
-  const a = '$' + col_(EX.attempt) + r;
-  const scores = QUESTIONS.map(function (q) {
-    const tab = "'" + LABELS[q] + "'!";
-    return '=IFERROR(INDEX(' + tab + col_(RD.score) + ':' + col_(RD.score) + ',MATCH(' + a + ',' + tab +
-      col_(RD.attempt) + ':' + col_(RD.attempt) + ',0)),"—")';
-  });
-  const all = col_(EX.first) + r + ':' + col_(EX.total - 1) + r;
-  const total = col_(EX.total) + r;
-  return scores.concat([
-    '=IF(COUNT(' + all + ')=0,"",SUM(' + all + '))',
-    '=IF(' + total + '="","",ROUND(' + total + '*' + WEIGHT + '/' + TOTAL + ',2))',
-  ]);
+/* «Exams» with this exam's columns. One from an exam with other columns (the one with three
+   readings) keeps its rows: it is renamed «Exams (old)», and a new one is made. */
+function examsSheet_() {
+  return current_(sheet_('exams'), SHEETS.exams.headers, function () { return sheet_('exams'); });
+}
+
+/* The same sheet when its headers are these (or it has no rows yet: then they are written);
+   otherwise it is renamed «… (old)» and `make` makes a new one. */
+function current_(sheet, headers, make) {
+  const width = Math.max(sheet.getLastColumn(), headers.length);
+  const first = function (h) { return String(h).split('\n')[0]; };
+  const now = sheet.getRange(1, 1, 1, width).getValues()[0].map(first);
+  if (now.join('|') === headers.map(first).concat(Array(width - headers.length).fill('')).join('|')) return sheet;
+  if (sheet.getLastRow() < 2) {
+    sheet.getRange(1, 1, 1, width).clearContent();
+    sheet.getRange(1, 1, 1, headers.length).setValues([headers]).setFontWeight('bold');
+    return sheet;
+  }
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  let name = sheet.getName() + ' (old)';
+  for (let n = 2; ss.getSheetByName(name); n++) name = sheet.getName() + ' (old ' + n + ')';
+  sheet.setName(name);
+  return make();
 }
 
 /* ── fin de la parte 3 de 6 ── */

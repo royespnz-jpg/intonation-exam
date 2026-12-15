@@ -10,7 +10,7 @@ function recording_(d) {
   if (bytes.length > MAX_AUDIO_BYTES) throw new Error('La grabación es demasiado grande.');
 
   /* The same reading sent again (the first one did arrive) gets the same file back. */
-  const sheet = readingSheet_(d.qid);
+  const sheet = withLock_(function () { return readingSheet_(d.qid); });
   const existing = findResponse_(sheet, who.attempt);
   if (existing) return { ok: true, duplicate: true, url: existing };
 
@@ -26,25 +26,27 @@ function recording_(d) {
     sheet.appendRow(row.concat(['', '', date_(d.recordedAt), who.attempt]));
     const r = sheet.getLastRow();
     sheet.getRange(r, RD.recording).setFormula('=HYPERLINK("' + url + '","▶ Listen")');
-    /* A box for each sentence; the Score counts the ticked ones (blank until the first tick). */
+    /* A box for each word in bold; the Score counts the ticked ones (blank until the first tick). */
     sheet.getRange(r, RD.first, 1, MAX[d.qid]).insertCheckboxes();
     const boxes = col_(RD.first) + r + ':' + col_(RD.first + MAX[d.qid] - 1) + r;
     sheet.getRange(r, RD.score).setFormula('=IF(COUNTIF(' + boxes + ',TRUE)=0,"",COUNTIF(' + boxes + ',TRUE))');
     /* The start may not have arrived: the student still gets a row in «Exams». */
-    const exams = sheet_('exams');
+    const exams = examsSheet_();
     if (!findRow_(exams, EX.attempt, who.attempt)) addExam_(exams, who, d.recordedAt, 'started');
   });
   return { ok: true, url: url, id: file.getId() };
 }
 
-/* A reading's tab. Its headers (each sentence, its pattern and, in the teacher's copy, its pitch
-   levels) are written when it is made and each time setup runs. */
+/* The reading's tab. Its headers (each word in bold, what it is graded on and, in the teacher's
+   copy, what to listen for) are written when it is made and each time setup runs; one with other
+   words keeps its rows and becomes «Reading (old)». */
 function readingSheet_(qid, refresh) {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const headers = readingHeaders_();
   let sheet = ss.getSheetByName(LABELS[qid]);
-  if (sheet && !refresh) return sheet;
+  if (sheet && !refresh) return current_(sheet, headers, function () { return readingSheet_(qid, true); });
+  if (sheet) sheet = current_(sheet, headers, function () { return null; });
   if (!sheet) sheet = ss.insertSheet(LABELS[qid]);
-  const headers = readingHeaders_(qid);
   sheet.getRange(1, 1, 1, headers.length).setValues([headers]).setFontWeight('bold');
   sheet.setFrozenRows(1);
   try {
@@ -59,11 +61,10 @@ function readingSheet_(qid, refresh) {
   return sheet;
 }
 
-function readingHeaders_(qid) {
-  const rows = patternRows_().filter(function (r) { return r[0] === LABELS[qid]; });
-  return ['Student', 'Group', 'Recording', 'Seconds'].concat(rows.map(function (r) {
-    return r[1] + '. ' + r[2] + '\n' + r[3] + (r[4] ? '\n' + r[4] : '');
-  }), ['Score (of ' + MAX[qid] + ')', 'Comments', 'Recorded', 'Attempt']);
+function readingHeaders_() {
+  return ['Student', 'Group', 'Recording', 'Seconds'].concat(ITEMS.map(function (r) {
+    return r[0] + '. ' + r[1] + '\n' + r[2] + (r[3] ? '\n' + r[3] : '') + (r[4] ? '\n' + r[4] : '');
+  }), ['Score (of ' + TOTAL + ')', 'Comments', 'Recorded', 'Attempt']);
 }
 
 /* The recording link of a reading already saved, or ''. */

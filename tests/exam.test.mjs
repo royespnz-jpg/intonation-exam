@@ -3,207 +3,156 @@ import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import {
-  READINGS, PATTERNS, LABELS, RESPONSES, CLOCK, PREP, RESPONSE, MAX_RECORDING, READING_POINTS, TOTAL_POINTS, WEIGHT,
-  INTRO, intro, directions, duration, buildTimeline, timedSeconds, aboutMinutes, resumeIndex, plain, bold, caps,
+  READINGS, CATEGORIES, PER_CATEGORY, RESPONSES, CLOCK, PREP, RESPONSE, MAX_RECORDING, READING_POINTS, TOTAL_POINTS, WEIGHT,
+  INTRO, intro, directions, duration, buildTimeline, timedSeconds, aboutMinutes, resumeIndex, plain, bold, caps, itemsOf,
 } from '../js/format.js';
 import { fmt } from '../js/clock.js';
 import { KEY_FILE, isFormula } from '../scripts/exam-gs.mjs';
 import { syllablesOf } from './syllables.mjs';
 
 const repeated = (list) => list.filter((x, i) => list.indexOf(x) !== i);
-const all = READINGS.flatMap((r) => r.sentences);
-// The patterns whose words in bold carry them (the rest are the whole sentence).
-const PARTIAL = ['Implicit contrast', 'Nonfinal: distantly connected', 'Nonfinal: closely connected', 'Nonfinal: suspense',
-  'Direct address', 'Tag question (real question)', 'Tag question (agreement expected)', 'Focus', 'Command + direct address'];
+const [READING] = READINGS;
+const text = READING.paragraphs.join(' ');
+// The sentences of the text, as it is read.
+const sentences = plain(text).match(/[^.?!]+[.?!]+[”’]?/g).map((x) => x.trim());
 
-test('three readings of 15 sentences: 50 seconds to prepare and 50 to read each, with the clock', () => {
+test('one page: a text to read aloud, with one minute to prepare and one to read', () => {
   assert.equal(CLOCK, true);
-  assert.equal(PREP, 50);
-  assert.equal(RESPONSE, 50);
+  assert.equal(PREP, 60);
+  assert.equal(RESPONSE, 60);
+  assert.equal(READINGS.length, 1);
   const steps = buildTimeline();
-  assert.deepEqual(steps.map((s) => `${s.type}:${s.reading || ''}:${s.seconds || ''}`), [
-    'intro::',
-    'part:r1:', 'prep:r1:50', 'response:r1:50',
-    'part:r2:', 'prep:r2:50', 'response:r2:50',
-    'part:r3:', 'prep:r3:50', 'response:r3:50',
-  ]);
-  assert.equal(timedSeconds(steps), 300);
-  assert.equal(aboutMinutes(steps), 8);
-  assert.deepEqual(steps.filter((s) => s.type === 'response').map((s) => s.id), RESPONSES.map((r) => r.id));
-  assert.deepEqual(RESPONSES.map((r) => r.label), ['Reading 1', 'Reading 2', 'Reading 3']);
-  // A point for each sentence read with its pattern: 45 points, worth 5 % of the course.
-  assert.deepEqual(READING_POINTS, [15, 15, 15]);
-  assert.equal(TOTAL_POINTS, 45);
+  assert.deepEqual(steps.map((s) => `${s.type}:${s.reading || ''}:${s.seconds || ''}`), ['intro::', 'part:r1:', 'prep:r1:60', 'response:r1:60']);
+  assert.equal(timedSeconds(steps), 120);
+  assert.equal(aboutMinutes(steps), 3);
+  assert.deepEqual(RESPONSES.map((r) => [r.id, r.label]), [['r1', 'Reading']]);
+  // A point for each word or phrase in bold said well: 25 points, worth 5 % of the course.
+  assert.deepEqual(READING_POINTS, [25]);
+  assert.equal(TOTAL_POINTS, 25);
   assert.equal(WEIGHT, 5);
 });
 
-test('the directions say the same clocks, and the exam runs by itself', () => {
+test('the directions say the clocks and what is graded', () => {
   assert.equal(INTRO, intro(true));
-  assert.match(INTRO, /^This is the intonation exam\. It has three parts\. In each part, you will read aloud fifteen sentences;/);
-  assert.match(INTRO, /For each reading you will have 50 seconds to prepare and 50 seconds to read the sentences aloud\./);
-  assert.match(INTRO, /The exam runs by itself\./);
-  assert.match(directions(READINGS[0]), /You will have 50 seconds to prepare\. Then you will have 50 seconds to read the sentences aloud\.$/);
+  assert.match(INTRO, /^This is the intonation exam\. You will read aloud one text\. The words in bold are graded: intonation, connected speech, stress, vowels and consonants\./);
+  assert.match(INTRO, /You will have one minute to prepare and one minute to read the text aloud\. The exam runs by itself\./);
+  assert.match(directions(READING), /take care with the words in bold: they are graded\. You will have one minute to prepare\. Then you will have one minute to read the text aloud\.$/);
   assert.deepEqual([60, 50, 300].map(duration), ['one minute', '50 seconds', '5 minutes']);
   const steps = buildTimeline();
   assert.equal(steps[0].say, INTRO);
-  assert.deepEqual(steps.filter((s) => s.type === 'part').map((s) => s.say.slice(0, 10)), ['Reading 1.', 'Reading 2.', 'Reading 3.']);
-  assert.ok(steps.filter((s) => s.type === 'prep').every((s) => s.say === 'Begin preparing now.'));
-  assert.ok(steps.filter((s) => s.type === 'response').every((s) => s.say === 'Begin reading aloud now.'));
-  // The sheet keeps the sentences, numbered, with their patterns.
-  assert.match(steps[3].prompt, /^1\. My sister works at a bank\. \(Statement\) 2\. Did you call the doctor\? \(Yes-no question\) /);
-  assert.match(steps[9].prompt, /15\. IF IT RAINS TOMORROW, we’ll stay home\. \(Nonfinal: closely connected\)$/);
+  assert.match(steps[1].say, /^Reading\. In this part, you will read aloud the text on the screen\./);
+  assert.equal(steps[2].say, 'Begin preparing now.');
+  assert.equal(steps[3].say, 'Begin reading aloud now.');
+  // The sheet keeps the text, the words in bold in capitals.
+  assert.match(steps[3].prompt, /^“THERE MUST BE ANOTHER WAY,” I TOLD myself, DISCOURAGED\. I could make the sounds, but when I TRIED TO mimic /);
+  assert.match(steps[3].prompt, / READY\? LET’S GET STARTED\.$/);
 });
 
 test('with the clock off (the switch in format.js), nothing is timed and the directions say the buttons', () => {
   const steps = buildTimeline({ clock: false });
   assert.ok(steps.every((s) => !('seconds' in s)));
   assert.equal(timedSeconds(steps), 0);
-  assert.equal(aboutMinutes(), 8);
-  assert.deepEqual(steps.filter((s) => s.type === 'response').map((s) => s.say), ['', '', '']);
-  assert.match(intro(false), /press Start recording and read the sentences aloud; when you finish, press Stop recording\./);
+  assert.equal(aboutMinutes(), 3);
+  assert.deepEqual(steps.filter((s) => s.type === 'response').map((s) => s.say), ['']);
+  assert.match(intro(false), /press Start recording and read the text aloud; when you finish, press Stop recording\./);
   for (const s of steps) assert.doesNotMatch(s.say, /\d+ seconds|minutes?\b|time is up|runs by itself/i, s.say);
   assert.ok(MAX_RECORDING >= 4 * RESPONSE);
 });
 
-test('every reading has the 14 patterns of the manual’s inventory, plus one more', () => {
-  assert.deepEqual(PATTERNS.map(([n]) => n), Array.from({ length: 14 }, (_, i) => i + 1));
-  for (const s of all) assert.ok(LABELS[s.label], `unknown pattern: ${s.label}`);
-  for (const r of READINGS) {
-    assert.equal(r.sentences.length, 15, r.id);
-    const covered = new Set(r.sentences.flatMap((s) => LABELS[s.label]));
-    assert.deepEqual([...covered].sort((a, b) => a - b), PATTERNS.map(([n]) => n), r.id);
-  }
-  // Readings 1 and 3: a second kind of nonfinal intonation. Reading 2: two patterns in one sentence.
-  const nonfinal = (r) => r.sentences.filter((s) => s.label.startsWith('Nonfinal')).map((s) => s.label);
-  assert.equal(nonfinal(READINGS[0]).length, 2);
-  assert.equal(nonfinal(READINGS[2]).length, 2);
-  assert.deepEqual(repeated(nonfinal(READINGS[0])), []);
-  assert.deepEqual(repeated(nonfinal(READINGS[2])), []);
-  assert.equal(READINGS[1].sentences.filter((s) => LABELS[s.label].length === 2).length, 1);
-  // Between them, all three kinds of nonfinal intonation and both kinds of tag question.
-  const labels = all.map((s) => s.label);
-  for (const l of ['Nonfinal: distantly connected', 'Nonfinal: closely connected', 'Nonfinal: suspense']) assert.ok(labels.includes(l), l);
+test('25 words or phrases in bold: five for each of intonation, connected speech, stress, vowels and consonants', () => {
+  assert.deepEqual(CATEGORIES, ['Intonation', 'Connected speech', 'Stress', 'Vowels', 'Consonants']);
+  assert.equal(PER_CATEGORY, 5);
+  for (const p of READING.paragraphs) assert.equal(p.split('**').length % 2, 1, `unbalanced ** in: ${p}`);
+  const items = itemsOf(READING);
+  assert.equal(items.length, 25);
+  assert.equal(READING.items.length, bold(text).length, 'what each word in bold is graded on, one for each');
+  assert.ok(READING.items.every((c) => CATEGORIES.includes(c)));
+  assert.deepEqual(CATEGORIES.map((c) => READING.items.filter((x) => x === c).length), [5, 5, 5, 5, 5]);
+  assert.deepEqual(items.map((it) => it.n), Array.from({ length: 25 }, (_, i) => i + 1));
+  assert.deepEqual(items.slice(0, 4).map((it) => [it.words, it.category]), [
+    ['There must be another way', 'Intonation'], ['told', 'Vowels'], ['discouraged', 'Stress'], ['tried to', 'Connected speech'],
+  ]);
+  assert.deepEqual(items.slice(-3).map((it) => [it.words, it.category]), [
+    ['the audio, the printed text, and a pencil', 'Intonation'], ['Ready?', 'Intonation'], ['Let’s get started.', 'Intonation'],
+  ]);
+  // Words, not bits of words; no word graded twice.
+  for (const it of items) assert.match(it.words, /^[A-Za-z’“]/, it.words);
+  assert.deepEqual(repeated(items.map((it) => it.words.toLowerCase())), []);
+  // The graded words are spread over the text: every paragraph has some.
+  assert.ok(READING.paragraphs.every((p) => bold(p).length > 0));
 });
 
-test('separate sentences; bold only where the pattern is part of the sentence', () => {
-  for (const s of all) {
-    assert.equal(s.text.split('**').length % 2, 1, `unbalanced ** in: ${s.text}`);
-    assert.match(plain(s.text), /^[A-Z].*[.?!]$/, `one whole sentence: ${s.text}`);
-    assert.doesNotMatch(plain(s.text), /[.?!]\s/, `one sentence per line: ${s.text}`);
-    assert.equal(bold(s.text).length > 0, PARTIAL.includes(s.label), `${s.label}: ${s.text}`);
-  }
-  // Questions end in a question mark, the rest don't (a name in direct address can come with either).
-  for (const s of all.filter((x) => x.label !== 'Direct address')) {
-    const question = /question/i.test(s.label) || s.label === 'Focus';
-    assert.equal(plain(s.text).endsWith('?'), question, s.text);
-  }
-  // Series and alternatives have three items; questions with "or" have two.
-  for (const s of all.filter((x) => /Series|Alternatives with/.test(x.label))) assert.equal(plain(s.text).split(',').length, 3, s.text);
-  for (const s of all.filter((x) => /choice|Double/.test(x.label))) assert.match(plain(s.text), /, or /, s.text);
-  // A focus is not on the last word: there the rise falls anyway.
-  for (const s of all.filter((x) => x.label === 'Focus')) assert.doesNotMatch(s.text, /\*\*\?$/, s.text);
+test('the teacher’s text, cut to whole sentences', () => {
+  // The sentences kept, in order (nothing reworded): from the first to “Let’s get started.”
+  assert.equal(sentences[0], '“There must be another way,” I told myself, discouraged.');
+  assert.equal(sentences[1], 'I could make the sounds, but when I tried to mimic the rhythm, the pitch, and the musicality of the German native speaker, I kept falling short.');
+  assert.equal(sentences.at(-2), 'Ready?');
+  assert.equal(sentences.at(-1), 'Let’s get started.');
+  assert.equal(sentences.length, 10);
+  for (const x of sentences) assert.match(x, /^[“A-Z].*[.?!][”]?$/, x);
+  assert.equal(READING.title, 'There must be another way');
 });
 
-test('no sentence twice, none from the practice, and none from the manual or the assignment', () => {
-  const lower = all.map((s) => plain(s.text).toLowerCase());
-  assert.deepEqual(repeated(lower), []);
-  // The sentences of the Intonation Practice: the exam has new ones.
-  const practice = [
-    'The train leaves at noon.', 'Did you finish the report?', 'She moved to which city?', 'My brother is taller than my father.',
-    'I never said that.', 'Don’t wait for me; I’ll be late.', 'We bought apples, pears, and grapes.',
-    'You can pay in cash, by card, or by check.', 'Would you like tea, or coffee?', 'Have you been to Mexico, or Peru?',
-    'Professor, may I come in?', 'The meeting isn’t today, is it?', 'That movie was great, wasn’t it?', 'Did you take my keys?',
-    'When I opened the door, the room was empty.', 'Why is the store closed today?', 'You’re leaving already?',
-    'You left your phone where?', 'She studies at night, not in the morning.', 'This one is broken.',
-    'If you need help, just call me.', 'She speaks English, French, and German.', 'We can meet on Monday, Tuesday, or Friday.',
-    'Is your class at ten, or at eleven?', 'Do you need a pen, or some paper?', 'Doctor Smith, your patient is here.',
-    'You didn’t lock the door, did you?', 'It’s cold this morning, isn’t it?', 'Are you driving to work tomorrow?',
-    'Close the window, Anna.', 'What time does the class start?', 'Is the museum open on Sundays?', 'You saw who at the party?',
-    'Summer here is hotter than winter.', 'When the rain stops, we’ll go outside.', 'I need eggs, milk, and butter.',
-    'Do you want the red one, or the blue one?', 'Would you like some soup, or a salad?', 'Kevin, can you hear me?',
-    'This exercise is easy, isn’t it?',
-  ].map((s) => s.toLowerCase());
-  for (const s of lower) assert.ok(!practice.includes(s), `“${s}” is in the practice`);
-  const text = lower.join(' | ');
-  for (const taken of [
-    "it's raining", 'let’s go', 'what time is it', 'did she answer', 'his arabic', 'like her mother', "wouldn't do that", 'wouldn’t do that',
-    'can you believe that', 'let’s not go', 'if you say so', 'you know what', 'we read plays', 'come at eleven', 'speak first',
-    'say nothing', 'sell chicken', 'can you help me', 'isn’t jones', 'nice day', 'buy the house', 'getting hotter',
-    'what’s your name', 'i’m ann', 'where do you live', 'beautiful place', 'drive to the office',
-  ]) {
-    assert.ok(!text.includes(taken), `“${taken}” is in the manual or the assignment`);
-  }
-});
-
-test('each reading fits its 50 seconds, with time to spare', () => {
+test('the reading fits its minute, with time to spare', () => {
   // A learner reading steadily says about 3.5 syllables a second, with a short pause between sentences.
-  for (const r of READINGS) {
-    const syl = r.sentences.reduce((n, s) => n + syllablesOf(plain(s.text)), 0);
-    const seconds = syl / 3.5 + 0.6 * (r.sentences.length - 1);
-    assert.ok(seconds <= RESPONSE - 10, `${r.id}: about ${Math.round(seconds)} s (${syl} syllables)`);
-    assert.ok(syl >= 80, `${r.id}: ${syl} syllables`);
-  }
+  const syl = syllablesOf(plain(text));
+  const seconds = syl / 3.5 + 0.6 * (sentences.length - 1);
+  assert.ok(seconds <= RESPONSE - 10, `about ${Math.round(seconds)} s (${syl} syllables)`);
+  assert.ok(syl >= 120, `${syl} syllables`);
 });
 
-test('the page never says the pitch levels (the students are graded on them)', () => {
+test('the page never says what to listen for (the students are graded on it)', () => {
   for (const f of ['../js/format.js', '../js/app.js', '../google-apps-script/Code.gs', '../README.md']) {
     const src = readFileSync(new URL(f, import.meta.url), 'utf8');
     assert.doesNotMatch(src, /\b[1-4]\s*-\s*[1-4](\s*-\s*[1-4])*\b(?!\s*(minutes|seconds|points))/, f);
+    assert.doesNotMatch(src, /\/[ɪʊæɑθðʃʒŋ]|[a-z]-[A-Z]{2,}-[a-z]/, `${f}: no sounds or stressed syllables`);
   }
-  for (const s of all) assert.deepEqual(Object.keys(s), ['text', 'label'], s.text);
+  assert.deepEqual(Object.keys(READING), ['id', 'n', 'title', 'paragraphs', 'items']);
 });
 
-test('the private key: pitch levels for every sentence, the same for the same pattern', { skip: !existsSync(KEY_FILE) && 'the key is not here' }, async () => {
+test('the private key: what to listen for in every word in bold', { skip: !existsSync(KEY_FILE) && 'the key is not here' }, async () => {
   const { KEY } = await import(pathToFileURL(KEY_FILE).href);
   assert.deepEqual(Object.keys(KEY), READINGS.map((r) => r.id));
-  const byLabel = new Map();
-  READINGS.forEach((r) => {
-    assert.equal(KEY[r.id].length, r.sentences.length, r.id);
-    r.sentences.forEach((s, i) => {
-      const entry = KEY[r.id][i];
-      const levels = entry.filter(isFormula);
-      assert.ok(levels.length >= 1 && levels.length <= 2, `${r.id} ${i + 1}: ${entry}`);
-      assert.ok(entry.filter((x) => !isFormula(x)).length <= 1, `${r.id} ${i + 1}: one note at most`);
-      // The same pattern has the same pitch levels in every reading.
-      const seen = byLabel.get(s.label);
-      if (seen) assert.deepEqual(levels, seen, `${s.label}: ${s.text}`);
-      else byLabel.set(s.label, levels);
-      // A note that quotes words quotes words of its sentence.
-      for (const [, q] of (entry.find((x) => !isFormula(x)) || '').matchAll(/“([^”]+)”/g)) {
-        assert.ok(plain(s.text).toLowerCase().includes(q.toLowerCase()), `${r.id} ${i + 1}: “${q}” is not in “${plain(s.text)}”`);
-      }
-      // Thought groups: series and alternatives have three, questions with "or" two.
-      const groups = (f) => f.split('/').length;
-      if (/Series|Alternatives with/.test(s.label)) assert.ok(levels.every((f) => groups(f) === 3), s.text);
-      if (/choice|Double/.test(s.label)) assert.ok(levels.every((f) => groups(f) === 2), s.text);
-    });
+  const items = itemsOf(READING);
+  assert.equal(KEY.r1.length, items.length);
+  items.forEach((it, i) => {
+    const entry = KEY.r1[i];
+    const levels = entry.filter(isFormula);
+    const notes = entry.filter((x) => !isFormula(x));
+    // Intonation: its pitch levels; the rest: none. Every item: one note.
+    if (it.category === 'Intonation') assert.ok(levels.length >= 1 && levels.length <= 2, `${it.n}: ${entry}`);
+    else assert.equal(levels.length, 0, `${it.n}: ${entry}`);
+    assert.equal(notes.length, 1, `${it.n}: one note`);
+    // A note that quotes words quotes words of the text.
+    for (const [, q] of notes[0].matchAll(/“([^”]+)”/g)) {
+      assert.ok(plain(text).toLowerCase().includes(q.toLowerCase()), `${it.n}: “${q}” is not in the text`);
+    }
+    // A series has three thought groups.
+    if (/, and /.test(it.words)) assert.ok(levels.every((f) => f.split('/').length === 3), it.words);
   });
 });
 
-test('after a reload: back to the interrupted reading', () => {
+test('after a reload: back to the reading if it was interrupted', () => {
   const steps = buildTimeline();
-  const at = (pred) => steps.findIndex(pred);
   assert.equal(resumeIndex(steps, []), 0);
-  assert.equal(resumeIndex(steps, ['r1']), at((s) => s.type === 'part' && s.reading === 'r2'));
-  assert.equal(resumeIndex(steps, ['r1', 'r2']), at((s) => s.type === 'part' && s.reading === 'r3'));
-  assert.equal(resumeIndex(steps, ['r1', 'r2', 'r3']), steps.length);
+  assert.equal(resumeIndex(steps, ['r1']), steps.length);
 });
 
 test('the quick demo shortens every clock but keeps at least 3 seconds', () => {
-  assert.deepEqual(buildTimeline({ scale: 0.1 }).filter((s) => s.seconds).map((s) => s.seconds), [5, 5, 5, 5, 5, 5]);
+  assert.deepEqual(buildTimeline({ scale: 0.1 }).filter((s) => s.seconds).map((s) => s.seconds), [6, 6]);
   assert.ok(buildTimeline({ scale: 0.001 }).filter((s) => s.seconds).every((s) => s.seconds === 3));
 });
 
 test('helpers: plain text, words in bold, capitals', () => {
-  const s = 'You don’t eat meat, **do you**?';
-  assert.equal(plain(s), 'You don’t eat meat, do you?');
-  assert.deepEqual(bold(s), ['do you']);
-  assert.equal(caps(s), 'You don’t eat meat, DO YOU?');
+  const s = 'I **didn’t** want to, **did I**?';
+  assert.equal(plain(s), 'I didn’t want to, did I?');
+  assert.deepEqual(bold(s), ['didn’t', 'did I']);
+  assert.equal(caps(s), 'I DIDN’T want to, DID I?');
 });
 
 test('the clock shows mm:ss and rounds up', () => {
-  assert.equal(fmt(50), '00:50');
-  assert.equal(fmt(49.2), '00:50');
+  assert.equal(fmt(60), '01:00');
+  assert.equal(fmt(59.2), '01:00');
   assert.equal(fmt(-1), '00:00');
 });
 

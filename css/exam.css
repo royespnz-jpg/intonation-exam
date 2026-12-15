@@ -1,4 +1,4 @@
-/* Intonation Exam — calm, legible: the sentences, their patterns and the clock. Warm paper and deep indigo
+/* Intonation Exam — calm, legible: the text, its words in bold and the clock. Warm paper and deep indigo
    (the practice is teal, so the two are easy to tell apart). */
 
 :root {
@@ -461,36 +461,6 @@ audio {
   font-size: clamp(1.15rem, 1.8vw, 1.4rem);
   line-height: 1.75;
 }
-.reading.sentences {
-  /* Fifteen sentences fit on a laptop screen without scrolling: the text
-     follows the height of the window as well as its width. */
-  max-width: 76ch;
-  margin: 0;
-  padding-left: calc(clamp(18px, 3vw, 32px) + 1.6em);
-  list-style: decimal;
-  font-size: clamp(1rem, min(1.6vw, 2.5vh), 1.35rem);
-  line-height: 1.5;
-}
-.reading.sentences li {
-  padding-left: 0.3em;
-  margin: 0;
-}
-.reading .rule {
-  display: block;
-  margin: -0.1em 0 0.5em;
-  font-family: var(--f-mono);
-  font-size: 0.72rem;
-  line-height: 1.4;
-  color: var(--muted);
-}
-.rules-form {
-  margin: 0 0 1rem;
-}
-.reading.sentences li::marker {
-  font-family: var(--f-mono);
-  font-size: 0.75em;
-  color: var(--muted);
-}
 .reading b {
   font-weight: 700;
   color: var(--ink);
@@ -858,29 +828,51 @@ details summary {
   font-size: 0.85rem;
 }
 
-/* the sentences with the names of their patterns (no numbers: just the sentence and its pattern) */
-.reading.sentences.patterns {
-  list-style: none;
-  padding-left: clamp(18px, 3vw, 32px);
+/* The text to read aloud: its paragraphs, and the words in bold that are graded. */
+.reading.passage {
+  max-width: 68ch;
+  font-size: clamp(1.05rem, min(1.6vw, 2.6vh), 1.32rem);
+  line-height: 1.7;
 }
-.reading.sentences.patterns li {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 0 14px;
-  padding: 1px 0;
+.reading.passage p {
+  margin: 0 0 0.7em;
 }
-.reading.sentences.patterns li + li {
-  border-top: 1px dashed var(--line);
+.reading.passage p:last-child {
+  margin-bottom: 0;
 }
-.pattern {
-  font: 600 0.62em var(--f-mono);
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
+/* The teacher's copy: the number of each word in bold, as on the sheet. */
+.item-n {
+  margin-left: 2px;
+  font: 600 0.6em var(--f-mono);
   color: var(--accent);
-  white-space: nowrap;
 }
+/* The teacher page: what each word in bold is graded on. */
+.items {
+  width: 100%;
+  max-width: 64ch;
+  margin-top: 16px;
+  border-collapse: collapse;
+  font-size: 0.95rem;
+}
+.items th,
+.items td {
+  padding: 5px 10px;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  vertical-align: top;
+}
+.items th {
+  font: 600 0.72rem var(--f-mono);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.items td.q {
+  width: 1%;
+  font-family: var(--f-mono);
+  color: var(--muted);
+}
+
 .po-points {
   margin: 12px 0 0;
   color: var(--muted);
@@ -979,13 +971,6 @@ details summary {
 @media (max-width: 520px) {
   .row2 {
     grid-template-columns: minmax(0, 1fr);
-  }
-  /* On a phone the name of the pattern always goes under its sentence. */
-  .reading.sentences.patterns li {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 0;
-    padding: 4px 0;
   }
   .brand {
     display: none;

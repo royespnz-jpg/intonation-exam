@@ -1,15 +1,17 @@
 /*
  * ── Intonation Exam · Google Apps Script ──
  *
- * Recibe las grabaciones del examen de entonación (Readings 1, 2 y 3) y las
- * guarda en tu Google Drive y en esta planilla. Cada lectura tiene su hoja,
- * con una fila por estudiante: ▶ Listen y una casilla por oración. Marcá las
- * oraciones que dijo con su patrón y la nota se suma sola. La hoja Exams junta
- * las tres lecturas, el total y el porcentaje del curso.
+ * Recibe las grabaciones del examen (un texto leído en voz alta) y las guarda
+ * en tu Google Drive y en esta planilla. La hoja «Reading» tiene una fila por
+ * estudiante: ▶ Listen y una casilla por cada palabra en negrita (25: cinco de
+ * entonación, de connected speech, de acento, de vocales y de consonantes).
+ * Marcá las que dijo bien y la nota se suma sola. La hoja Exams junta la nota
+ * y el porcentaje del curso.
  *
- * Los números de cada patrón solo están en tu copia del script (en los
- * encabezados de cada lectura y en la hoja Patterns), nunca en la página ni en
- * el repositorio: pegá la copia que te mandaron, no la del repositorio.
+ * Lo que hay que escuchar en cada palabra (los niveles de tono, el sonido, la
+ * sílaba acentuada) solo está en tu copia del script (en los encabezados de
+ * «Reading» y en la hoja «Items»), nunca en la página ni en el repositorio:
+ * pegá la copia que te mandaron, no la del repositorio.
  *
  * Instalación (una vez):
  *   1. Creá una planilla nueva (sheets.new) → Extensiones → Apps Script.
@@ -17,126 +19,92 @@
  *   3. Elegí la función «setup» → ▶ Ejecutar → aceptá los permisos.
  *   4. Implementar → Nueva implementación → Aplicación web · Ejecutar como: Yo ·
  *      Quién tiene acceso: Cualquier persona → copiá la URL que termina en /exec.
- * Si cambiás este código: Implementar → Administrar implementaciones → ✏ →
- * Nueva versión.
+ * Si cambiás este código: ejecutá «setup» otra vez y después Implementar →
+ * Administrar implementaciones → ✏ → Nueva versión. Las hojas de un examen
+ * anterior quedan como estaban (su hoja Exams pasa a llamarse «Exams (old)»).
  */
 
 const APP = 'Intonation Exam';
-const VERSION = 1;
+const VERSION = 2;
 const ROOT_FOLDER = 'Intonation Exam — Recordings';
 const MAX_AUDIO_BYTES = 20 * 1024 * 1024;
+
+/* exam:start */
+/* The exam, as the page shows it, and every word or phrase in bold with what it is graded on;
+   what to listen for only in the teacher’s copy. Made from js/format.js: npm run gs. */
+const READINGS_META = [
+  ["r1","Reading",25],
+];
+const QUESTIONS = READINGS_META.map(function (r) { return r[0]; });
+const LABELS = {};
+const MAX = {};
+READINGS_META.forEach(function (r) { LABELS[r[0]] = r[1]; MAX[r[0]] = r[2]; });
+const TOTAL = 25;
+const WEIGHT = 5;
+const ITEMS = [
+  [1,"There must be another way","Intonation","",""],
+  [2,"told","Vowels","",""],
+  [3,"discouraged","Stress","",""],
+  [4,"tried to","Connected speech","",""],
+  [5,"rhythm","Consonants","",""],
+  [6,"pitch","Vowels","",""],
+  [7,"musicality","Stress","",""],
+  [8,"native","Stress","",""],
+  [9,"kept falling","Connected speech","",""],
+  [10,"want to","Connected speech","",""],
+  [11,"impressions","Stress","",""],
+  [12,"copy","Vowels","",""],
+  [13,"voice","Consonants","",""],
+  [14,"speak","Vowels","",""],
+  [15,"understood","Vowels","",""],
+  [16,"German","Consonants","",""],
+  [17,"practiced","Consonants","",""],
+  [18,"lots of","Connected speech","",""],
+  [19,"One day","Intonation","",""],
+  [20,"figured it out","Connected speech","",""],
+  [21,"solution","Stress","",""],
+  [22,"three things","Consonants","",""],
+  [23,"the audio, the printed text, and a pencil","Intonation","",""],
+  [24,"Ready?","Intonation","",""],
+  [25,"Let’s get started.","Intonation","",""],
+];
+/* exam:end */
 
 const SHEETS = {
   exams: {
     name: 'Exams',
     get headers() {
-      return ['Started', 'Student', 'Group', 'Status'].concat(READINGS_META.map(function (r) { return r[1]; }), [
-        'Total (of ' + TOTAL + ')', 'Percentage (of ' + WEIGHT + ' %)', 'Finished', 'Left the page', 'Restarts', 'Folder', 'Attempt',
-      ]);
+      return ['Started', 'Student', 'Group', 'Status', 'Score (of ' + TOTAL + ')', 'Percentage (of ' + WEIGHT + ' %)',
+        'Finished', 'Left the page', 'Restarts', 'Folder', 'Attempt'];
     },
   },
-  patterns: {
-    name: 'Patterns',
-    headers: ['Reading', 'Item', 'Sentence (words in bold in CAPITALS)', 'Pattern', 'Pitch levels', 'Note'],
+  items: {
+    name: 'Items',
+    headers: ['Item', 'Words in bold', 'Graded on', 'Pitch levels', 'What to listen for'],
   },
   rubric: {
     name: 'Rubric',
     headers: ['Part', 'How to score'],
   },
 };
-/* Columns of «Exams» (three readings) and of each reading's tab (fifteen sentences). */
-const EX = { status: 4, first: 5, total: 8, pct: 9, finished: 10, left: 11, restarts: 12, folder: 13, attempt: 14 };
-const RD = { recording: 3, seconds: 4, first: 5, score: 20, comments: 21, recorded: 22, attempt: 23 };
-
-/* exam:start */
-/* The exam, as the page shows it. Made from js/format.js: npm run gs. */
-const READINGS_META = [
-  ["r1","Reading 1",15],
-  ["r2","Reading 2",15],
-  ["r3","Reading 3",15],
-];
-const QUESTIONS = READINGS_META.map(function (r) { return r[0]; });
-const LABELS = {};
-const MAX = {};
-READINGS_META.forEach(function (r) { LABELS[r[0]] = r[1]; MAX[r[0]] = r[2]; });
-const TOTAL = 45;
-const WEIGHT = 5;
-
-/* ✂ */
-
-/* Every sentence and its pattern (the «Patterns» tab and the headers of each reading’s tab);
-   the pitch levels only in the teacher’s copy. */
-const PATTERNS_1 = [
-  ["Reading 1",1,"My sister works at a bank.","Statement","",""],
-  ["Reading 1",2,"Did you call the doctor?","Yes-no question","",""],
-  ["Reading 1",3,"They’re getting married when?","Echo question","",""],
-  ["Reading 1",4,"My car is older than yours.","Comparison","",""],
-  ["Reading 1",5,"WE didn’t break the window.","Implicit contrast","",""],
-  ["Reading 1",6,"THE BUS WAS FULL; I walked home.","Nonfinal: distantly connected","",""],
-  ["Reading 1",7,"She likes cats, dogs, and birds.","Series with and","",""],
-  ["Reading 1",8,"You can walk, run, or swim.","Alternatives with or","",""],
-  ["Reading 1",9,"Do you want rice, or beans?","Alternative question requiring a choice","",""],
-  ["Reading 1",10,"Do you have brothers, or sisters?","Double yes-no question","",""],
-  ["Reading 1",11,"LAURA, the taxi is waiting.","Direct address","",""],
-  ["Reading 1",12,"You don’t eat meat, DO YOU?","Tag question (real question)","",""],
-  ["Reading 1",13,"You’re tired, AREN’T YOU?","Tag question (agreement expected)","",""],
-  ["Reading 1",14,"Did THEY cancel the class?","Focus","",""],
-  ["Reading 1",15,"AS SOON AS I SAT DOWN, the phone rang.","Nonfinal: suspense","",""],
-];
-const PATTERNS_2 = [
-  ["Reading 2",1,"Where did you park the car?","Wh-question","",""],
-  ["Reading 2",2,"You sold your bike?","Yes-no question (statement word order)","",""],
-  ["Reading 2",3,"You paid how much?","Echo question","",""],
-  ["Reading 2",4,"I asked for water, not juice.","Contrast","",""],
-  ["Reading 2",5,"TUESDAY is better for me.","Implicit contrast","",""],
-  ["Reading 2",6,"BEFORE YOU LEAVE, turn off the lights.","Nonfinal: closely connected","",""],
-  ["Reading 2",7,"I visited Rome, Paris, and London.","Series with and","",""],
-  ["Reading 2",8,"Bring a sandwich, a salad, or some fruit.","Alternatives with or","",""],
-  ["Reading 2",9,"Is your dog a boy, or a girl?","Alternative question requiring a choice","",""],
-  ["Reading 2",10,"Can you ski, or skate?","Double yes-no question","",""],
-  ["Reading 2",11,"DANIEL, your coffee is cold.","Direct address","",""],
-  ["Reading 2",12,"The game starts at eight, DOESN’T IT?","Tag question (real question)","",""],
-  ["Reading 2",13,"You love chocolate, DON’T YOU?","Tag question (agreement expected)","",""],
-  ["Reading 2",14,"Are you taking the EARLY flight?","Focus","",""],
-  ["Reading 2",15,"Sit down, PETER.","Command + direct address","",""],
-];
-const PATTERNS_3 = [
-  ["Reading 3",1,"Please wait outside.","Request","",""],
-  ["Reading 3",2,"Are you ready for the trip?","Yes-no question","",""],
-  ["Reading 3",3,"She bought a what?","Echo question","",""],
-  ["Reading 3",4,"Trains are faster than buses.","Comparison","",""],
-  ["Reading 3",5,"SHE paid for dinner.","Implicit contrast","",""],
-  ["Reading 3",6,"WHEN I LOOKED UP, he was gone.","Nonfinal: suspense","",""],
-  ["Reading 3",7,"We need plates, cups, and napkins.","Series with and","",""],
-  ["Reading 3",8,"Wear a hat, a scarf, or gloves.","Alternatives with or","",""],
-  ["Reading 3",9,"Is your car black, or white?","Alternative question requiring a choice","",""],
-  ["Reading 3",10,"Would you like some milk, or sugar?","Double yes-no question","",""],
-  ["Reading 3",11,"ANDREA, the phone is for you.","Direct address","",""],
-  ["Reading 3",12,"You haven’t seen my glasses, HAVE YOU?","Tag question (real question)","",""],
-  ["Reading 3",13,"The kids were great, WEREN’T THEY?","Tag question (agreement expected)","",""],
-  ["Reading 3",14,"Did you lose ANOTHER umbrella?","Focus","",""],
-  ["Reading 3",15,"IF IT RAINS TOMORROW, we’ll stay home.","Nonfinal: closely connected","",""],
-];
-
-function patternRows_() {
-  return [].concat(PATTERNS_1, PATTERNS_2, PATTERNS_3);
-}
-/* exam:end */
+/* Columns of «Exams», and of «Reading»: a box for each word in bold, then the Score. */
+const EX = { status: 4, score: 5, pct: 6, finished: 7, left: 8, restarts: 9, folder: 10, attempt: 11 };
+const RD = { recording: 3, seconds: 4, first: 5, score: 5 + TOTAL, comments: 6 + TOTAL, recorded: 7 + TOTAL, attempt: 8 + TOTAL };
 
 /* ✂ */
 
 function setup() {
   return withLock_(function () {
-    sheet_('exams');
+    examsSheet_();
     QUESTIONS.forEach(function (q) { readingSheet_(q, true); });
-    reference_('patterns', patternRows_().map(function (r) {
-      return r.slice(0, 4).concat([asText_(r[4]), r[5]]);
-    }), [110, 50, 340, 250, 190, 300]);
+    reference_('items', ITEMS.map(function (r) { return [r[0], r[1], r[2], asText_(r[3]), r[4]]; }),
+      [50, 280, 140, 150, 440]);
     reference_('rubric', rubric_(), [170, 700]);
     rootFolder_();
     const msg = 'Listo: hojas Exams, ' + QUESTIONS.map(function (q) { return LABELS[q]; }).join(', ') +
-      ', Patterns y Rubric, y la carpeta «' + ROOT_FOLDER + '» en tu Drive.' +
-      (hasKey_() ? '' : ' OJO: esta copia no tiene los números de los patrones.') + ' Ahora implementá la aplicación web.';
+      ', Items y Rubric, y la carpeta «' + ROOT_FOLDER + '» en tu Drive.' +
+      (hasKey_() ? '' : ' OJO: esta copia no tiene lo que hay que escuchar en cada palabra.') +
+      ' Ahora implementá la aplicación web.';
     Logger.log(msg);
     return msg;
   });
@@ -144,20 +112,20 @@ function setup() {
 
 function rubric_() {
   return [
-    ['Readings 1, 2 and 3', 'Each reading has its tab, with a row for each student. Press ▶ Listen and tick the box of each ' +
-      'sentence said with the intonation of its pattern: the Score is the number of ticks, 0 to ' + MAX[QUESTIONS[0]] +
-      '. The header of each column has the sentence, its pattern and its pitch levels (they are also on the «Patterns» tab). ' +
-      'If no sentence of a reading is right, type 0 in its Score.'],
-    ['Exams', 'The score of each reading, the total and the percentage appear by themselves. “—”: that reading was not ' +
-      'recorded. Blank: it is not scored yet.'],
+    ['Reading', 'The «Reading» tab has a row for each student. Press ▶ Listen and tick the box of each word or phrase ' +
+      'in bold said well: the Score is the number of ticks, 0 to ' + TOTAL + '. The header of each column has the ' +
+      'words, what they are graded on (intonation, connected speech, stress, vowels or consonants) and what to listen ' +
+      'for (also on the «Items» tab). If none is right, type 0 in the Score.'],
+    ['Exams', 'The score and the percentage appear by themselves. “—”: the reading was not recorded. Blank: it is not ' +
+      'scored yet.'],
     ['Total', TOTAL + ' points, ' + WEIGHT + ' % of the course. Percentage = points × ' + WEIGHT + ' ÷ ' + TOTAL +
       ', rounded to two decimals.'],
   ];
 }
 
-/* True when this copy has the pitch levels (the teacher's copy). */
+/* True when this copy has what to listen for in every item (the teacher's copy). */
 function hasKey_() {
-  return patternRows_().every(function (r) { return r[4] !== ''; });
+  return ITEMS.every(function (r) { return r[4] !== ''; });
 }
 
 function onOpen() {
@@ -181,11 +149,13 @@ function doPost(e) {
   }
 }
 
+/* ✂ */
+
 /* ─── requests ─── */
 
 function start_(d) {
   const who = person_(d);
-  const sheet = sheet_('exams');
+  const sheet = examsSheet_();
   if (findRow_(sheet, EX.attempt, who.attempt)) return { ok: true, duplicate: true };
   addExam_(sheet, who, d.startedAt, d.demo ? 'demo' : 'started');
   return { ok: true };
@@ -193,7 +163,7 @@ function start_(d) {
 
 function finish_(d) {
   const who = person_(d);
-  const sheet = sheet_('exams');
+  const sheet = examsSheet_();
   const row = findRow_(sheet, EX.attempt, who.attempt) || addExam_(sheet, who, d.finishedAt, 'started');
   const status = sheet.getRange(row, EX.status);
   status.setValue(String(status.getValue()).indexOf('demo') === 0 ? 'demo · finished' : 'finished');
@@ -203,29 +173,45 @@ function finish_(d) {
   return { ok: true };
 }
 
-/* A row of «Exams»: the score of each reading comes from its tab; then the total and the percentage. */
+/* A row of «Exams»: the score comes from the «Reading» tab; then the percentage. */
 function addExam_(sheet, who, when, status) {
   const row = [date_(when), text_(who.student), text_(who.group), status];
   while (row.length < EX.folder - 1) row.push('');
   sheet.appendRow(row.concat([studentFolder_(who).getUrl(), who.attempt]));
   const r = sheet.getLastRow();
-  sheet.getRange(r, EX.first, 1, EX.pct - EX.first + 1).setFormulas([examFormulas_(r)]);
+  const tab = "'" + LABELS[QUESTIONS[0]] + "'!";
+  const score = col_(EX.score) + r;
+  sheet.getRange(r, EX.score, 1, 2).setFormulas([[
+    '=IFERROR(INDEX(' + tab + col_(RD.score) + ':' + col_(RD.score) + ',MATCH($' + col_(EX.attempt) + r + ',' + tab +
+      col_(RD.attempt) + ':' + col_(RD.attempt) + ',0)),"—")',
+    '=IF(ISNUMBER(' + score + '),ROUND(' + score + '*' + WEIGHT + '/' + TOTAL + ',2),"")',
+  ]]);
   return r;
 }
 
-function examFormulas_(r) {
-  const a = '$' + col_(EX.attempt) + r;
-  const scores = QUESTIONS.map(function (q) {
-    const tab = "'" + LABELS[q] + "'!";
-    return '=IFERROR(INDEX(' + tab + col_(RD.score) + ':' + col_(RD.score) + ',MATCH(' + a + ',' + tab +
-      col_(RD.attempt) + ':' + col_(RD.attempt) + ',0)),"—")';
-  });
-  const all = col_(EX.first) + r + ':' + col_(EX.total - 1) + r;
-  const total = col_(EX.total) + r;
-  return scores.concat([
-    '=IF(COUNT(' + all + ')=0,"",SUM(' + all + '))',
-    '=IF(' + total + '="","",ROUND(' + total + '*' + WEIGHT + '/' + TOTAL + ',2))',
-  ]);
+/* «Exams» with this exam's columns. One from an exam with other columns (the one with three
+   readings) keeps its rows: it is renamed «Exams (old)», and a new one is made. */
+function examsSheet_() {
+  return current_(sheet_('exams'), SHEETS.exams.headers, function () { return sheet_('exams'); });
+}
+
+/* The same sheet when its headers are these (or it has no rows yet: then they are written);
+   otherwise it is renamed «… (old)» and `make` makes a new one. */
+function current_(sheet, headers, make) {
+  const width = Math.max(sheet.getLastColumn(), headers.length);
+  const first = function (h) { return String(h).split('\n')[0]; };
+  const now = sheet.getRange(1, 1, 1, width).getValues()[0].map(first);
+  if (now.join('|') === headers.map(first).concat(Array(width - headers.length).fill('')).join('|')) return sheet;
+  if (sheet.getLastRow() < 2) {
+    sheet.getRange(1, 1, 1, width).clearContent();
+    sheet.getRange(1, 1, 1, headers.length).setValues([headers]).setFontWeight('bold');
+    return sheet;
+  }
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  let name = sheet.getName() + ' (old)';
+  for (let n = 2; ss.getSheetByName(name); n++) name = sheet.getName() + ' (old ' + n + ')';
+  sheet.setName(name);
+  return make();
 }
 
 /* ✂ */
@@ -240,7 +226,7 @@ function recording_(d) {
   if (bytes.length > MAX_AUDIO_BYTES) throw new Error('La grabación es demasiado grande.');
 
   /* The same reading sent again (the first one did arrive) gets the same file back. */
-  const sheet = readingSheet_(d.qid);
+  const sheet = withLock_(function () { return readingSheet_(d.qid); });
   const existing = findResponse_(sheet, who.attempt);
   if (existing) return { ok: true, duplicate: true, url: existing };
 
@@ -256,25 +242,27 @@ function recording_(d) {
     sheet.appendRow(row.concat(['', '', date_(d.recordedAt), who.attempt]));
     const r = sheet.getLastRow();
     sheet.getRange(r, RD.recording).setFormula('=HYPERLINK("' + url + '","▶ Listen")');
-    /* A box for each sentence; the Score counts the ticked ones (blank until the first tick). */
+    /* A box for each word in bold; the Score counts the ticked ones (blank until the first tick). */
     sheet.getRange(r, RD.first, 1, MAX[d.qid]).insertCheckboxes();
     const boxes = col_(RD.first) + r + ':' + col_(RD.first + MAX[d.qid] - 1) + r;
     sheet.getRange(r, RD.score).setFormula('=IF(COUNTIF(' + boxes + ',TRUE)=0,"",COUNTIF(' + boxes + ',TRUE))');
     /* The start may not have arrived: the student still gets a row in «Exams». */
-    const exams = sheet_('exams');
+    const exams = examsSheet_();
     if (!findRow_(exams, EX.attempt, who.attempt)) addExam_(exams, who, d.recordedAt, 'started');
   });
   return { ok: true, url: url, id: file.getId() };
 }
 
-/* A reading's tab. Its headers (each sentence, its pattern and, in the teacher's copy, its pitch
-   levels) are written when it is made and each time setup runs. */
+/* The reading's tab. Its headers (each word in bold, what it is graded on and, in the teacher's
+   copy, what to listen for) are written when it is made and each time setup runs; one with other
+   words keeps its rows and becomes «Reading (old)». */
 function readingSheet_(qid, refresh) {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const headers = readingHeaders_();
   let sheet = ss.getSheetByName(LABELS[qid]);
-  if (sheet && !refresh) return sheet;
+  if (sheet && !refresh) return current_(sheet, headers, function () { return readingSheet_(qid, true); });
+  if (sheet) sheet = current_(sheet, headers, function () { return null; });
   if (!sheet) sheet = ss.insertSheet(LABELS[qid]);
-  const headers = readingHeaders_(qid);
   sheet.getRange(1, 1, 1, headers.length).setValues([headers]).setFontWeight('bold');
   sheet.setFrozenRows(1);
   try {
@@ -289,11 +277,10 @@ function readingSheet_(qid, refresh) {
   return sheet;
 }
 
-function readingHeaders_(qid) {
-  const rows = patternRows_().filter(function (r) { return r[0] === LABELS[qid]; });
-  return ['Student', 'Group', 'Recording', 'Seconds'].concat(rows.map(function (r) {
-    return r[1] + '. ' + r[2] + '\n' + r[3] + (r[4] ? '\n' + r[4] : '');
-  }), ['Score (of ' + MAX[qid] + ')', 'Comments', 'Recorded', 'Attempt']);
+function readingHeaders_() {
+  return ['Student', 'Group', 'Recording', 'Seconds'].concat(ITEMS.map(function (r) {
+    return r[0] + '. ' + r[1] + '\n' + r[2] + (r[3] ? '\n' + r[3] : '') + (r[4] ? '\n' + r[4] : '');
+  }), ['Score (of ' + TOTAL + ')', 'Comments', 'Recorded', 'Attempt']);
 }
 
 /* The recording link of a reading already saved, or ''. */
@@ -317,7 +304,7 @@ function person_(d) {
   return { attempt: attempt, student: student, group: group };
 }
 
-/* The Patterns and Rubric tabs are rewritten each time setup runs. */
+/* The Items and Rubric tabs are rewritten each time setup runs. */
 function reference_(key, rows, widths) {
   const sheet = sheet_(key);
   const headers = SHEETS[key].headers;
@@ -356,7 +343,7 @@ function findRow_(sheet, col, value) {
   return 0;
 }
 
-/* A column's letter: 1 → A, 23 → W. */
+/* A column's letter: 1 → A, 33 → AG. */
 function col_(n) {
   return n > 26 ? col_(Math.floor((n - 1) / 26)) + col_(((n - 1) % 26) + 1) : String.fromCharCode(64 + n);
 }
@@ -403,7 +390,7 @@ function withLock_(fn) {
   }
 }
 
-/* Pitch numbers stay text: the sheet would read numbers joined by hyphens as a date. */
+/* Pitch levels stay text: the sheet would read numbers joined by hyphens as a date. */
 function asText_(s) {
   s = String(s || '');
   return s ? "'" + s : '';

@@ -21,7 +21,7 @@ function withLock_(fn) {
   }
 }
 
-/* Pitch numbers stay text: the sheet would read numbers joined by hyphens as a date. */
+/* Pitch levels stay text: the sheet would read numbers joined by hyphens as a date. */
 function asText_(s) {
   s = String(s || '');
   return s ? "'" + s : '';

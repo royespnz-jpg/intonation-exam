@@ -11,7 +11,7 @@ function person_(d) {
   return { attempt: attempt, student: student, group: group };
 }
 
-/* The Patterns and Rubric tabs are rewritten each time setup runs. */
+/* The Items and Rubric tabs are rewritten each time setup runs. */
 function reference_(key, rows, widths) {
   const sheet = sheet_(key);
   const headers = SHEETS[key].headers;
@@ -50,7 +50,7 @@ function findRow_(sheet, col, value) {
   return 0;
 }
 
-/* A column's letter: 1 → A, 23 → W. */
+/* A column's letter: 1 → A, 33 → AG. */
 function col_(n) {
   return n > 26 ? col_(Math.floor((n - 1) / 26)) + col_(((n - 1) % 26) + 1) : String.fromCharCode(64 + n);
 }

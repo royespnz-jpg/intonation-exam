@@ -1,9 +1,9 @@
-import { READINGS, RESPONSES, INTRO, READING_POINTS, TOTAL_POINTS, WEIGHT, CLOCK, PREP, RESPONSE, MAX_RECORDING, duration, directions, buildTimeline, aboutMinutes, resumeIndex } from './format.js?v=202612070414';
-import { clockHtml, runClock, idleClock, fmt } from './clock.js?v=202612070414';
-import { unlockAudio, beep, speak, stopSpeaking, openMicrophone, closeMicrophone, levelMeter, startRecording } from './audio.js?v=202612070414';
-import { scriptUrl, saveScriptUrl, isScriptUrl, ping, report, enqueue, onUpload, pendingUploads, resumeUploads } from './api.js?v=202612070414';
-import { saveRecording, allRecordings } from './store.js?v=202612070414';
-import { TEACHER_CODE, SCRIPT_VERSION, SCRIPT_APP } from './config.js?v=202612070414';
+import { READINGS, RESPONSES, INTRO, TOTAL_POINTS, WEIGHT, CLOCK, PREP, RESPONSE, MAX_RECORDING, CATEGORIES, PER_CATEGORY, duration, directions, buildTimeline, aboutMinutes, resumeIndex, itemsOf } from './format.js?v=202612150144';
+import { clockHtml, runClock, idleClock, fmt } from './clock.js?v=202612150144';
+import { unlockAudio, beep, speak, stopSpeaking, openMicrophone, closeMicrophone, levelMeter, startRecording } from './audio.js?v=202612150144';
+import { scriptUrl, saveScriptUrl, isScriptUrl, ping, report, enqueue, onUpload, pendingUploads, resumeUploads } from './api.js?v=202612150144';
+import { saveRecording, allRecordings } from './store.js?v=202612150144';
+import { TEACHER_CODE, SCRIPT_VERSION, SCRIPT_APP } from './config.js?v=202612150144';
 
 const app = document.getElementById('app');
 // A length of time, short: 60 → "1 min", 50 → "50 s".
@@ -19,10 +19,8 @@ const NAME = 'Intonation Exam';
 
 const esc = (s) =>
   String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
-// "**word**" → <b>word</b>
-const bold = (s) => esc(s).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>');
 
-// The bars at the top: the three readings.
+// The bars at the top: the readings.
 const PROGRESS = RESPONSES.map((r) => ({ id: r.id, label: r.label }));
 
 let S = null; // { student, group, attempt, steps, stepIndex, done, leftPage, resumed, finished }
@@ -64,15 +62,15 @@ function renderStart(error = '') {
     <section class="start-hero">
       <p class="eyebrow">${NAME}${DEMO ? ' · <b>demo</b>' : ''}</p>
       <h1>Let your voice rise and fall.</h1>
-      <p class="lede">Three readings of fifteen sentences, each with the name of its intonation pattern.
+      <p class="lede">One text to read aloud. The words in bold are graded: ${esc(CATEGORIES.map((c) => c.toLowerCase()).join(', ').replace(/, ([^,]+)$/, ' and $1'))}.
         ${CLOCK
           ? 'A clock counts down the time to prepare; when it reaches zero you hear a beep, your microphone turns on, and it records while you read aloud.'
           : 'There is no clock: prepare as long as you need, then press <b>Start recording</b>, wait for the beep and read aloud.'}</p>
       <ol class="parts-overview">
-        ${READINGS.map((r) => `<li><span class="po-label">Reading ${r.n}</span><span class="po-title">${r.sentences.length} sentences, read aloud</span>
+        ${READINGS.map((r, i) => `<li><span class="po-label">${esc(RESPONSES[i].label)}</span><span class="po-title">${esc(r.title)}: one text, read aloud</span>
           <span class="po-time">${CLOCK ? `${short(PREP)} to prepare · ${short(RESPONSE)} to read` : 'No time limit'}</span></li>`).join('')}
       </ol>
-      <p class="po-points">${TOTAL_POINTS} points: a point for each sentence read with its pattern.</p>
+      <p class="po-points">${TOTAL_POINTS} points: a point for each word or phrase in bold said well.</p>
     </section>
     <form class="card start-form" data-start novalidate>
       <h2>Your details</h2>
@@ -157,11 +155,12 @@ function renderCheck(resuming = false) {
         <ul>${
           CLOCK
             ? `<li>The exam runs by itself. You can’t pause it or go back.</li>
-          <li>The sentences appear when the <b>Preparation time</b> starts: read them silently.</li>
-          <li>When the clock says <b>Reading time</b>, the microphone is recording: read aloud with the pattern of each sentence.</li>`
+          <li>The text appears when the <b>Preparation time</b> starts: read it silently.</li>
+          <li>When the clock says <b>Reading time</b>, the microphone is recording: read the text aloud, and take care with the
+            words in bold.</li>`
             : `<li>There is no clock: take the time you need. You can’t go back to a part you have finished.</li>
-          <li>The sentences appear after the directions of each reading: read them silently and prepare.</li>
-          <li>When you are ready, press <b>Start recording</b>. After the beep, read aloud with the pattern of each sentence,
+          <li>The text appears after the directions: read it silently and prepare.</li>
+          <li>When you are ready, press <b>Start recording</b>. After the beep, read the text aloud, taking care with the words in bold,
             then press <b>Stop recording</b>.</li>`
         }
           <li>Stay on this page until the end, when your recordings are sent.</li>
@@ -298,11 +297,22 @@ async function stopPressed(button) {
   return capped;
 }
 
-// The sentences of a reading, each with the name of its pattern.
-export function readingHtml(r) {
-  return `<ol class="reading sentences patterns">${r.sentences
-    .map((s) => `<li><span class="s-text">${bold(s.text)}</span><span class="pattern">${esc(s.label)}</span></li>`)
-    .join('')}</ol>`;
+// The text of a reading, its words in bold. The teacher also sees the number of each one
+// (`numbers`), as the columns of the sheet have them.
+export function readingHtml(r, { numbers = false } = {}) {
+  let n = 0;
+  const mark = (p) =>
+    esc(p).replace(/\*\*(.+?)\*\*/g, (m, w) => `<b>${w}</b>${numbers ? `<sup class="item-n">${++n}</sup>` : ''}`);
+  return `<div class="reading passage">${r.paragraphs.map((p) => `<p>${mark(p)}</p>`).join('')}</div>`;
+}
+
+// What is graded: each word or phrase in bold, its number and what it is graded on.
+function itemsHtml(r) {
+  const items = itemsOf(r);
+  return `<table class="items">
+    <thead><tr><th>#</th><th>Words in bold</th><th>Graded on</th></tr></thead>
+    <tbody>${items.map((it) => `<tr><td class="q">${it.n}</td><td><b>${esc(it.words)}</b></td><td>${esc(it.category)}</td></tr>`).join('')}</tbody>
+  </table>`;
 }
 
 function taskHtml(step, preview = false) {
@@ -311,8 +321,9 @@ function taskHtml(step, preview = false) {
       <p class="directions">${esc(INTRO)}</p>`;
   }
   const r = READINGS.find((x) => x.id === step.reading);
-  const head = `<p class="task-label">Reading ${r.n} of ${READINGS.length}</p><h2>${esc(r.title)}</h2>`;
-  // The sentences appear only when the preparation clock starts: during the
+  const label = READINGS.length > 1 ? `Reading ${r.n} of ${READINGS.length}` : 'Reading aloud';
+  const head = `<p class="task-label">${label}</p><h2>${esc(r.title)}</h2>`;
+  // The text appears only when the preparation clock starts: during the
   // directions there is nothing to read, so everyone gets the same preparation time.
   if (step.type === 'part') return `${head}<p class="directions"><b>Directions:</b> ${esc(directions(r))}</p>`;
   return head + readingHtml(r);
@@ -347,7 +358,7 @@ async function runExam() {
       // New content starts at the top (on a phone, the page may be scrolled down).
       window.scrollTo({ top: 0 });
     };
-    // The sentences appear when the clock starts, after its cue.
+    // The text appears when the clock starts, after its cue.
     if (step.type !== 'prep') show(taskHtml(step));
     const part = stepPart(step);
     app.querySelectorAll('.progress [data-q]').forEach((bar) => bar.classList.toggle('now', bar.dataset.q === part));
@@ -362,7 +373,7 @@ async function runExam() {
       setCue(step.say);
       await speak(step.say);
       show(taskHtml(step));
-      setCue('Read the sentences silently and prepare.', 'prep');
+      setCue('Read the text silently and prepare.', 'prep');
       if (CLOCK) await runClock(clock, step.seconds, { mode: 'prep', phase: 'Preparation time', sub: 'Prepare' }).done;
       else await press(app.querySelector('[data-start-rec]')).done;
     } else if (step.type === 'response') {
@@ -492,7 +503,7 @@ function renderTeacher(message = '', draft = null) {
     <form class="card" data-teacher>
       <h2>1 · Your Google Script</h2>
       <p>Paste the web app URL of the exam’s Google Apps Script (it ends in <code>/exec</code>): the exam’s own, not the
-        practice’s. Recordings go to your Drive, and each reading to its tab in your sheet, with a box for each sentence.</p>
+        practice’s. Recordings go to your Drive, and to the «Reading» tab of your sheet, with a box for each word in bold.</p>
       <div class="row"><input name="url" value="${esc(draft ?? url)}" placeholder="https://script.google.com/macros/s/…/exec" spellcheck="false">
         <button class="btn" type="button" data-test-script>Test</button><button class="btn primary" type="submit">Save</button></div>
       <p class="status" data-teacher-status aria-live="polite">${esc(message)}</p>
@@ -516,11 +527,12 @@ function renderTeacher(message = '', draft = null) {
       <p><a class="btn primary" href="#preview">Open the preview</a></p>
     </section>
     <section class="card">
-      <h2>4 · The sentences</h2>
-      <p class="muted small">${READING_POINTS.join(' + ')} = ${TOTAL_POINTS} points, worth ${WEIGHT} % of the course. On your sheet, each
-        reading has its tab: a row for each student, with a box for each sentence; tick the ones said with their pattern
-        and the score adds itself. The pitch levels of every sentence are in your sheet, never on this page.</p>
-      ${READINGS.map((r) => `<h3>Reading ${r.n}</h3>${readingHtml(r)}`).join('')}
+      <h2>4 · The text and what is graded</h2>
+      <p class="muted small">${TOTAL_POINTS} points, worth ${WEIGHT} % of the course: a point for each word or phrase in bold,
+        ${PER_CATEGORY} for each of ${esc(CATEGORIES.map((c) => c.toLowerCase()).join(', ').replace(/, ([^,]+)$/, ' and $1'))}. On your sheet, the
+        «Reading» tab has a row for each student, with a box for each one; tick the ones said well and the score adds itself.
+        What to listen for in each one is in your sheet, never on this page. Students see the text without the numbers.</p>
+      ${READINGS.map((r) => readingHtml(r, { numbers: true }) + itemsHtml(r)).join('')}
     </section>
     <section class="card">
       <h2>5 · Try it</h2>
@@ -532,7 +544,7 @@ function renderTeacher(message = '', draft = null) {
 }
 
 // ─── teacher access ─────────────────────────────────────────────────────────
-// The teacher pages show every sentence, so students get a code screen first.
+// The teacher pages show the text and what is graded, so students get a code screen first.
 // The code opens them for this tab only (sessionStorage).
 
 const UNLOCK = 'intex.teacher';
@@ -559,7 +571,7 @@ function renderCode(error = '') {
     <form class="card code-card" data-code novalidate>
       <p class="eyebrow">Teacher</p>
       <h1>Teacher access</h1>
-      <p class="muted">Write the teacher’s code to set up the exam and to go through its sentences.</p>
+      <p class="muted">Write the teacher’s code to set up the exam and to go through it.</p>
       <label>Code<input name="code" inputmode="numeric" autocomplete="off" maxlength="12" autofocus></label>
       <p class="form-error" data-error role="alert">${esc(error)}</p>
       <div class="row"><button class="btn primary" type="submit">Enter</button><a class="btn ghost" href="#">Back</a></div>
@@ -623,7 +635,7 @@ function renderPreview() {
   const idle = (opts) => clock && idleClock(clock, opts);
   if (step.type === 'prep') {
     idle({ phase: 'Preparation time', time: fmt(step.seconds), sub: 'Prepare' });
-    setCue('Read the sentences silently and prepare.', 'prep');
+    setCue('Read the text silently and prepare.', 'prep');
   } else if (step.type === 'response') {
     idle({ phase: 'Reading time', time: fmt(step.seconds), sub: 'Recording' });
     setCue('Read aloud now: the microphone is recording.', 'live');
@@ -739,7 +751,7 @@ document.addEventListener('click', async (e) => {
           : (info.version || 1) < SCRIPT_VERSION
             ? `Connected to “${info.sheet}”, but its script is an old version: paste the new Code.gs, run setup, and deploy a new version (Deploy → Manage deployments → ✏ → New version).`
             : info.key === false
-              ? `Connected to “${info.sheet}”, but that copy of the script has no pitch levels: your sheet won’t show them. Paste your own copy (the one with the pitch levels) and deploy a new version.`
+              ? `Connected to “${info.sheet}”, but that copy of the script doesn’t say what to listen for in each word: your sheet won’t show it. Paste your own copy and deploy a new version.`
               : `✓ Connected to “${info.sheet}”. Press Save.`;
     } catch (err) {
       status.textContent = `Couldn’t connect: ${err.message}`;
