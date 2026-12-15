@@ -108,10 +108,13 @@ export const itemsOf = (r) => bold(r.paragraphs.join(' ')).map((words, i) => ({ 
 export const READING_POINTS = READINGS.map((r) => r.items.length);
 export const TOTAL_POINTS = READING_POINTS.reduce((a, b) => a + b, 0);
 
-// The directions say the clocks when the clock is on, and the buttons when it is off.
+// The directions say what the reading is worth and what is evaluated (the groups of
+// words in bold, which the page underlines); then the clocks when the clock is on,
+// and the buttons when it is off.
 export const intro = (clock = CLOCK) =>
   'This is the intonation exam. You will read aloud one text. ' +
-  'The words in bold are graded on their intonation. ' +
+  `The reading is worth ${TOTAL_POINTS} points: the underlined sentences and phrases are the ones that will be evaluated, ` +
+  'one point each, for their intonation. ' +
   (clock
     ? `You will have ${duration(PREP)} to prepare and ${duration(RESPONSE)} to read the text aloud. ` +
       'The exam runs by itself. Your microphone turns on when it is time to read and turns off when the time is up. You cannot pause or go back.'
@@ -120,7 +123,7 @@ export const intro = (clock = CLOCK) =>
 export const INTRO = intro();
 
 export const directions = (_reading, clock = CLOCK) =>
-  'In this part, you will read aloud the text on the screen. Read it as naturally as you can, and take care with the intonation of the words in bold: they are graded. ' +
+  'In this part, you will read aloud the text on the screen. Read it as naturally as you can, and take care with the intonation of the underlined sentences and phrases: they are the ones evaluated. ' +
   (clock
     ? `You will have ${duration(PREP)} to prepare. Then you will have ${duration(RESPONSE)} to read the text aloud.`
     : 'Take the time you need to prepare. When you are ready, press Start recording and read the text aloud. When you finish, press Stop recording.');

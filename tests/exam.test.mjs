@@ -34,9 +34,10 @@ test('one page: a text to read aloud, with one minute to prepare and two to read
 
 test('the directions say the clocks and what is graded', () => {
   assert.equal(INTRO, intro(true));
-  assert.match(INTRO, /^This is the intonation exam\. You will read aloud one text\. The words in bold are graded on their intonation\./);
+  assert.match(INTRO, /^This is the intonation exam\. You will read aloud one text\. The reading is worth 25 points: the underlined sentences and phrases are the ones that will be evaluated, one point each, for their intonation\./);
+  assert.ok(intro(false).includes('The reading is worth 25 points'), 'with the clock off too');
   assert.match(INTRO, /You will have one minute to prepare and two minutes to read the text aloud\. The exam runs by itself\./);
-  assert.match(directions(READING), /take care with the intonation of the words in bold: they are graded\. You will have one minute to prepare\. Then you will have two minutes to read the text aloud\.$/);
+  assert.match(directions(READING), /take care with the intonation of the underlined sentences and phrases: they are the ones evaluated\. You will have one minute to prepare\. Then you will have two minutes to read the text aloud\.$/);
   assert.deepEqual([60, 50, 90, 120, 300, 600].map(duration), ['one minute', '50 seconds', '90 seconds', 'two minutes', 'five minutes', '10 minutes']);
   const steps = buildTimeline();
   assert.equal(steps[0].say, INTRO);

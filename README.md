@@ -31,8 +31,9 @@ se leen en pantalla. El texto aparece cuando empieza el reloj de preparación.
   | **Yes-no question** | 1 | Ready? |
   | **Command** | 1 | Let’s get started |
 
-- **Los estudiantes ven el texto con las negritas**, sin números ni el nombre del patrón (la consigna les dice que se
-  califica la entonación de las negritas). Los niveles de tono de cada grupo, y qué escuchar, están en **tu copia** del
+- **Los estudiantes ven el texto con los grupos en negrita y subrayados**, sin números ni el nombre del patrón. La
+  consigna del principio les dice que la lectura vale 25 puntos y que se evalúan las oraciones y frases subrayadas, un
+  punto cada una, por su entonación. Los niveles de tono de cada grupo, y qué escuchar, están en **tu copia** del
   script, en los encabezados de la hoja *Reading* y en la hoja *Items*. No están en este repositorio.
 - **No hay límite de estudiantes.** Todos usan el mismo link, al mismo tiempo o no, y si alguien lo hace dos veces,
   quedan los dos intentos (cada uno es una fila).

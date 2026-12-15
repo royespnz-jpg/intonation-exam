@@ -1,9 +1,9 @@
-import { READINGS, RESPONSES, INTRO, TOTAL_POINTS, WEIGHT, CLOCK, PREP, RESPONSE, MAX_RECORDING, PATTERNS, duration, directions, buildTimeline, aboutMinutes, resumeIndex, itemsOf } from './format.js?v=202612150256';
-import { clockHtml, runClock, idleClock, fmt } from './clock.js?v=202612150256';
-import { unlockAudio, beep, speak, stopSpeaking, openMicrophone, closeMicrophone, levelMeter, startRecording } from './audio.js?v=202612150256';
-import { scriptUrl, saveScriptUrl, isScriptUrl, ping, report, enqueue, onUpload, pendingUploads, resumeUploads } from './api.js?v=202612150256';
-import { saveRecording, allRecordings } from './store.js?v=202612150256';
-import { TEACHER_CODE, SCRIPT_VERSION, SCRIPT_APP } from './config.js?v=202612150256';
+import { READINGS, RESPONSES, INTRO, TOTAL_POINTS, WEIGHT, CLOCK, PREP, RESPONSE, MAX_RECORDING, PATTERNS, duration, directions, buildTimeline, aboutMinutes, resumeIndex, itemsOf } from './format.js?v=202612150314';
+import { clockHtml, runClock, idleClock, fmt } from './clock.js?v=202612150314';
+import { unlockAudio, beep, speak, stopSpeaking, openMicrophone, closeMicrophone, levelMeter, startRecording } from './audio.js?v=202612150314';
+import { scriptUrl, saveScriptUrl, isScriptUrl, ping, report, enqueue, onUpload, pendingUploads, resumeUploads } from './api.js?v=202612150314';
+import { saveRecording, allRecordings } from './store.js?v=202612150314';
+import { TEACHER_CODE, SCRIPT_VERSION, SCRIPT_APP } from './config.js?v=202612150314';
 
 const app = document.getElementById('app');
 // A length of time, short: 60 → "1 min", 50 → "50 s".
@@ -62,7 +62,8 @@ function renderStart(error = '') {
     <section class="start-hero">
       <p class="eyebrow">${NAME}${DEMO ? ' · <b>demo</b>' : ''}</p>
       <h1>Let your voice rise and fall.</h1>
-      <p class="lede">One text to read aloud. The words in bold are graded on their intonation.
+      <p class="lede">One text to read aloud, worth ${TOTAL_POINTS} points. The underlined sentences and phrases are the ones
+        evaluated, for their intonation.
         ${CLOCK
           ? 'A clock counts down the time to prepare; when it reaches zero you hear a beep, your microphone turns on, and it records while you read aloud.'
           : 'There is no clock: prepare as long as you need, then press <b>Start recording</b>, wait for the beep and read aloud.'}</p>
@@ -70,7 +71,7 @@ function renderStart(error = '') {
         ${READINGS.map((r, i) => `<li><span class="po-label">${esc(RESPONSES[i].label)}</span><span class="po-title">${esc(r.title)}: one text, read aloud</span>
           <span class="po-time">${CLOCK ? `${short(PREP)} to prepare · ${short(RESPONSE)} to read` : 'No time limit'}</span></li>`).join('')}
       </ol>
-      <p class="po-points">${TOTAL_POINTS} points: a point for each group of words in bold said with the right intonation.</p>
+      <p class="po-points">${TOTAL_POINTS} points: a point for each underlined sentence or phrase said with the right intonation.</p>
     </section>
     <form class="card start-form" data-start novalidate>
       <h2>Your details</h2>
@@ -157,10 +158,10 @@ function renderCheck(resuming = false) {
             ? `<li>The exam runs by itself. You can’t pause it or go back.</li>
           <li>The text appears when the <b>Preparation time</b> starts: read it silently.</li>
           <li>When the clock says <b>Reading time</b>, the microphone is recording: read the text aloud, and take care with the
-            intonation of the words in bold.</li>`
+            intonation of the underlined sentences and phrases.</li>`
             : `<li>There is no clock: take the time you need. You can’t go back to a part you have finished.</li>
           <li>The text appears after the directions: read it silently and prepare.</li>
-          <li>When you are ready, press <b>Start recording</b>. After the beep, read the text aloud, taking care with the intonation of the words in bold,
+          <li>When you are ready, press <b>Start recording</b>. After the beep, read the text aloud, taking care with the intonation of the underlined sentences and phrases,
             then press <b>Stop recording</b>.</li>`
         }
           <li>Stay on this page until the end, when your recordings are sent.</li>
@@ -528,8 +529,8 @@ function renderTeacher(message = '', draft = null) {
     </section>
     <section class="card">
       <h2>4 · The text and what is graded</h2>
-      <p class="muted small">${TOTAL_POINTS} points, worth ${WEIGHT} % of the course: a point for each group of words in bold said
-        with its intonation pattern. On your sheet, the «Reading» tab has a row for each student, with a box for each one; tick
+      <p class="muted small">${TOTAL_POINTS} points, worth ${WEIGHT} % of the course: a point for each underlined group of words
+        (in bold) said with its intonation pattern; the directions tell the students so. On your sheet, the «Reading» tab has a row for each student, with a box for each one; tick
         the ones said well and the score adds itself. The pitch levels of each one are in your sheet, never on this page.
         Students see the text without the numbers or the names of the patterns.</p>
       ${READINGS.map((r) => readingHtml(r, { numbers: true }) + itemsHtml(r)).join('')}
