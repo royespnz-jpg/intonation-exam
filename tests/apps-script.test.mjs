@@ -4,7 +4,7 @@ import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import vm from 'node:vm';
 import { splitCode, stripMarkers, MAX_LINES } from '../scripts/split-gs.mjs';
 import { metaRows, itemRows } from '../scripts/exam-gs.mjs';
-import { READINGS, RESPONSES, TOTAL_POINTS, WEIGHT, CATEGORIES } from '../js/format.js';
+import { READINGS, RESPONSES, TOTAL_POINTS, WEIGHT, PATTERNS } from '../js/format.js';
 import { SCRIPT_VERSION, SCRIPT_APP } from '../js/config.js';
 
 const DIR = new URL('../google-apps-script/', import.meta.url);
@@ -138,27 +138,27 @@ const OLD_EXAM_HEADERS = ['Started', 'Student', 'Group', 'Status', 'Reading 1', 
 test('setup makes the tabs, the items, the rubric and the Drive folder', () => {
   const { ctx, sheets, folders } = makeEnv();
   assert.match(ctx.setup(), /^Listo: hojas Exams, Reading, Items y Rubric/);
-  assert.match(ctx.setup(), /no tiene lo que hay que escuchar/, 'the public copy says it has nothing to listen for');
+  assert.match(ctx.setup(), /no tiene los niveles de tono/, 'the public copy says it has no pitch levels');
   assert.deepEqual([...sheets.keys()], TABS);
   assert.deepEqual(sheets.get('Exams').data[0], EXAM_HEADERS);
   // The reading: the student, the recording, a column for each word in bold, the score.
   const head = sheets.get('Reading').data[0];
   assert.equal(head.length, 4 + 25 + 4);
   assert.deepEqual(head.slice(0, 4), ['Student', 'Group', 'Recording', 'Seconds']);
-  assert.equal(head[4], '1. There must be another way\nIntonation', 'the public copy: nothing to listen for');
-  assert.equal(head[5], '2. told\nVowels');
-  assert.equal(head[28], '25. Ready?\nIntonation');
+  assert.equal(head[4], '1. There must be another way\nStatement', 'the public copy: no pitch levels');
+  assert.equal(head[5], '2. trying to imitate it as closely as possible\nStatement');
+  assert.equal(head[28], '25. Let’s get started\nCommand');
   assert.deepEqual(head.slice(29), ['Score (of 25)', 'Comments', 'Recorded', 'Attempt']);
   assert.deepEqual(sheets.get('Reading').frozen, { rows: 1, cols: 3 });
   const items = sheets.get('Items').data;
-  assert.deepEqual(items[0], ['Item', 'Words in bold', 'Graded on', 'Pitch levels', 'What to listen for']);
+  assert.deepEqual(items[0], ['Item', 'Words in bold', 'Intonation pattern', 'Pitch levels', 'What to listen for']);
   assert.equal(items.length, 1 + 25);
-  assert.ok(items.slice(1).every((r) => r[3] === '' && r[4] === ''), 'the public copy has nothing to listen for');
-  assert.deepEqual(items[1].slice(0, 3), [1, 'There must be another way', 'Intonation']);
-  assert.deepEqual(CATEGORIES.map((c) => items.slice(1).filter((r) => r[2] === c).length), [5, 5, 5, 5, 5]);
+  assert.ok(items.slice(1).every((r) => r[3] === '' && r[4] === ''), 'the public copy has no pitch levels');
+  assert.deepEqual(items[1].slice(0, 3), [1, 'There must be another way', 'Statement']);
+  assert.deepEqual(PATTERNS.map((x) => items.slice(1).filter((r) => r[2] === x).length), [12, 1, 1, 5, 3, 3]);
   const rubric = sheets.get('Rubric').data;
   assert.equal(rubric.length, 4);
-  assert.match(rubric[1][1], /tick the box of each word or phrase in bold said well: the Score is the number of ticks, 0 to 25\./);
+  assert.match(rubric[1][1], /tick the box of each group of words in bold said with the intonation of its pattern: the Score is the number of ticks, 0 to 25\./);
   assert.match(rubric[3][1], /^25 points, 5 % of the course\. Percentage = points × 5 ÷ 25, rounded to two decimals\.$/);
   assert.ok(folders.has(ROOT));
   const info = JSON.parse(ctx.doGet().body);
@@ -231,7 +231,7 @@ test('a reading that arrives without its start still gets the student a row in �
   assert.equal(post({ type: 'recording', ...who, qid: 'r1', mime: 'audio/mp4', audio, recordedAt: '2026-12-16T15:02:00Z' }).ok, true);
   assert.equal(sheets.get('Exams').data.length, 2);
   assert.equal(sheets.get('Exams').data[1][3], 'started');
-  assert.equal(sheets.get('Reading').data[0][4], '1. There must be another way\nIntonation', 'the tab is made with its headers');
+  assert.equal(sheets.get('Reading').data[0][4], '1. There must be another way\nStatement', 'the tab is made with its headers');
   assert.equal(post({ type: 'start', ...who }).duplicate, true);
   assert.equal(post({ type: 'finish', ...who }).ok, true);
   assert.equal(sheets.get('Exams').data.length, 2);
@@ -282,7 +282,7 @@ test('the sheet of the exam with three readings keeps its rows: its «Exams» be
   ctx.setup();
   assert.equal(sheets.get('Reading (old)').data.length, 2);
   assert.equal(sheets.get('Reading').data.length, 1);
-  assert.equal(sheets.get('Reading').data[0][4], '1. There must be another way\nIntonation');
+  assert.equal(sheets.get('Reading').data[0][4], '1. There must be another way\nStatement');
   // An empty tab with other headers just gets the new ones.
   const { ctx: ctx2, sheets: sheets2 } = makeEnv();
   ctx2.SpreadsheetApp.getActiveSpreadsheet().insertSheet('Exams').appendRow(OLD_EXAM_HEADERS);
@@ -291,7 +291,7 @@ test('the sheet of the exam with three readings keeps its rows: its «Exams» be
   assert.equal(sheets2.get('Exams (old)'), undefined);
 });
 
-test('the teacher’s copy says what to listen for in every word in bold', { skip: !existsSync(PRIVATE) && 'the private copy is not here' }, () => {
+test('the teacher’s copy has the pitch levels of every group in bold', { skip: !existsSync(PRIVATE) && 'the private copy is not here' }, () => {
   const priv = readFileSync(PRIVATE, 'utf8');
   const { ctx, sheets } = makeEnv(priv);
   assert.doesNotMatch(ctx.setup(), /no tiene/);
@@ -299,10 +299,10 @@ test('the teacher’s copy says what to listen for in every word in bold', { ski
   const items = sheets.get('Items').data.slice(1);
   assert.equal(items.length, 25);
   assert.ok(items.every((r) => r[4].length > 5), 'a note for every item');
-  // The intonation items have their pitch levels, as text; the rest have none.
-  for (const r of items) assert.equal(/^'[1-4]-/.test(r[3]), r[2] === 'Intonation', `${r[0]}. ${r[1]}`);
+  // Every one has its pitch levels, as text.
+  for (const r of items) assert.match(r[3], /^'[1-4]-/, `${r[0]}. ${r[1]}`);
   const head = sheets.get('Reading').data[0].slice(4, 29);
-  assert.ok(head.every((h) => h.split('\n').length >= 3), 'each column: the words, what they are graded on and what to listen for');
+  assert.ok(head.every((h) => h.split('\n').length >= 4), 'each column: the words, the pattern, the pitch levels and what to listen for');
 });
 
 test('a demo is marked as one, and stays marked when it ends', () => {

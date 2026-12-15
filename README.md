@@ -1,7 +1,7 @@
 # Intonation Exam
 
-Una página: un texto para leer en voz alta, con reloj. Se califican las palabras en **negrita**: son 25, cinco de cada
-una de estas cosas: **intonation patterns, connected speech, stress, vowels y consonants**. La grabación va a tu Google
+Una página: un texto para leer en voz alta, con reloj. Se califica la **entonación** de los grupos de palabras en
+**negrita**: son 25, cada uno con un patrón de entonación del manual. La grabación va a tu Google
 Drive y a una planilla donde marcás, palabra por palabra, las que se dijeron bien. La nota se suma sola.
 
 ## El examen
@@ -20,20 +20,20 @@ se leen en pantalla. El texto aparece cuando empieza el reloj de preparación.
   “Ready? Let’s get started.” Quedan afuera las oraciones sobre leer sin el audio y sentirse un impostor, y la parte
   de las investigaciones y los artículos académicos. Son 173 palabras: se leen con calma en unos 85 segundos, así que
   sobra tiempo en los 2 minutos.
-- **Las 25 palabras en negrita**, cinco de cada cosa:
+- **Los 25 grupos en negrita**, cada uno con su patrón de entonación:
 
-  | Qué se califica | Palabras en negrita |
-  | --- | --- |
-  | **Intonation** | There must be another way · the audio, the printed text, and a pencil · To learn words · For intonation patterns...nothing. · Ready? |
-  | **Connected speech** | listening and · kept falling · want to · lots of · figured it out |
-  | **Stress** | discouraged · imitate · musicality · International · accessible |
-  | **Vowels** | told · track · mimic · copy · speak |
-  | **Consonants** | rhythm · voice · German · practiced · three things |
+  | Patrón | Cuántos | Grupos en negrita |
+  | --- | --- | --- |
+  | **Statement** | 12 | There must be another way · trying to imitate it as closely as possible · I kept falling short · and copy someone else’s voice · just like any natural-born German would · and did lots of research · I finally figured it out · The solution was simple · we have written language and dictionaries · we have romanization and the International Phonetic Alphabet (IPA) · nothing · so it can be studied and learned just like words and sounds are |
+  | **Nonfinal: closely connected** | 5 | I could make the sounds · I didn’t want to do impressions · So I practiced hard · To learn words · To learn sounds |
+  | **Nonfinal: suspense** | 3 | One day · I only needed three things · For intonation patterns... |
+  | **Series with and** | 3 | the rhythm, the pitch, and the musicality · to speak, understand, and be understood · the audio, the printed text, and a pencil |
+  | **Yes-no question** | 1 | Ready? |
+  | **Command** | 1 | Let’s get started |
 
-- **Los estudiantes ven el texto con las negritas**, sin números ni qué se califica en cada una (la consigna les dice
-  que las negritas se califican). Lo que hay que escuchar en cada una (los niveles de tono de la entonación, el sonido,
-  la sílaba acentuada) está en **tu copia** del script, en los encabezados de la hoja *Reading* y en la hoja *Items*.
-  No está en este repositorio.
+- **Los estudiantes ven el texto con las negritas**, sin números ni el nombre del patrón (la consigna les dice que se
+  califica la entonación de las negritas). Los niveles de tono de cada grupo, y qué escuchar, están en **tu copia** del
+  script, en los encabezados de la hoja *Reading* y en la hoja *Items*. No están en este repositorio.
 - **No hay límite de estudiantes.** Todos usan el mismo link, al mismo tiempo o no, y si alguien lo hace dos veces,
   quedan los dos intentos (cada uno es una fila).
 - **El reloj** corre solo: 1 minuto para preparar y 2 minutos para leer (`PREP` y `RESPONSE` en
@@ -53,7 +53,7 @@ se leen en pantalla. El texto aparece cuando empieza el reloj de preparación.
 
 1. **La planilla y el script.**
    1. Creá una planilla **nueva** (<https://sheets.new>), no la de la práctica, y abrí **Extensiones → Apps Script**.
-   2. Borrá lo que haya y pegá **tu copia** del script, la que dice qué escuchar en cada palabra. Te la paso aparte,
+   2. Borrá lo que haya y pegá **tu copia** del script, la que tiene los niveles de tono. Te la paso aparte,
       porque no está en el repositorio. Son 6 partes cortas:
       - La **parte 1** va en `Código.gs`, reemplazando todo.
       - Cada una de las otras va en un archivo nuevo (**＋ → Secuencia de comandos**, llamalo `parte2`, `parte3`…).
@@ -65,14 +65,14 @@ se leen en pantalla. El texto aparece cuando empieza el reloj de preparación.
    Drive.
 
    > El [`Code.gs`](google-apps-script/Code.gs) y las [partes](google-apps-script/partes/) de este repositorio también
-   > funcionan, pero no dicen qué escuchar en cada palabra. La página **Teacher** te avisa si conectaste esa copia.
+   > funcionan, pero no tienen los niveles de tono. La página **Teacher** te avisa si conectaste esa copia.
 2. **Implementar → Nueva implementación → Aplicación web.** Ejecutar como: **Yo**. Quién tiene acceso: **Cualquier
    persona**. Copiá la URL que termina en `/exec`.
 3. **En el examen, abrí la página Teacher** (`…/#teacher`, código **1234**). Pegá la URL, tocá *Test* y después *Save*.
    *Save* no guarda la URL del script de la práctica (las grabaciones del examen irían a la planilla de la práctica).
    - Ahí está el link para los estudiantes. Si escribís el grupo (por ejemplo *3B*), el link lo lleva y los audios de ese
      grupo quedan en su propia carpeta.
-   - También está el texto con el número de cada negrita y qué se califica en cada una, una **vista previa** de cada
+   - También está el texto con el número de cada negrita y su patrón de entonación, una **vista previa** de cada
      paso (sin grabar nada) y un link para probar el examen completo (queda marcado *demo* en la planilla).
    - Para no tener que pegar la URL en cada computadora, también podés ponerla en [`js/config.js`](js/config.js)
      (`SCRIPT_URL`).
@@ -93,8 +93,8 @@ versión nueva (ver arriba). Lo del examen anterior queda como estaba: su hoja *
 La hoja **Reading** tiene **una fila por estudiante**:
 
 1. Tocá **▶ Listen** para oír la grabación (se abre en tu Drive).
-2. Marcá la **casilla** de cada palabra en negrita que dijo bien. Cada columna tiene en el encabezado su número, las
-   palabras, qué se califica y qué escuchar.
+2. Marcá la **casilla** de cada grupo en negrita que dijo con su patrón. Cada columna tiene en el encabezado su número,
+   las palabras, el patrón, los niveles de tono y qué escuchar.
 3. **Score** cuenta las casillas marcadas (de 25). Queda en blanco hasta que marcás la primera; si ninguna está bien,
    escribí 0 en *Score*.
 
@@ -104,17 +104,17 @@ decimales. Un “—” quiere decir que la lectura no se grabó; en blanco, que
 | Hoja | Qué tiene |
 | --- | --- |
 | **Exams** | Una fila por estudiante: inicio, nombre, grupo, estado, la nota, el porcentaje, fin, veces que salió de la página, reinicios y la carpeta de sus audios |
-| **Reading** | Una fila por estudiante: **▶ Listen**, segundos, una casilla por palabra en negrita, **Score**, *Comments* y la hora de la grabación |
-| **Items** | Las 25 palabras en negrita: qué se califica en cada una, los niveles de tono (las de entonación) y qué escuchar |
+| **Reading** | Una fila por estudiante: **▶ Listen**, segundos, una casilla por grupo en negrita, **Score**, *Comments* y la hora de la grabación |
+| **Items** | Los 25 grupos en negrita: su patrón, sus niveles de tono y qué escuchar |
 | **Rubric** | Cómo se califica |
 
 Los audios quedan en *Intonation Exam — Recordings / grupo / nombre · código* (sin grupo en el link, van a *No group*).
 
 ## Cambiar el examen
 
-El texto, las negritas y qué se califica en cada una, el reloj y el valor del examen están en
-[`js/format.js`](js/format.js). Las consignas cambian solas con el reloj. Lo que hay que escuchar en cada palabra está en
-un archivo privado (`key/key.mjs`) que nunca se sube al repositorio. Después de cambiar algo:
+El texto, las negritas y el patrón de cada una, el reloj y el valor del examen están en
+[`js/format.js`](js/format.js). Las consignas cambian solas con el reloj. Los niveles de tono de cada grupo están en un
+archivo privado (`key/key.mjs`) que nunca se sube al repositorio. Después de cambiar algo:
 
 ```bash
 npm run gs        # copia el texto al script y lo vuelve a partir en partes cortas

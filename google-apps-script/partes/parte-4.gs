@@ -26,7 +26,7 @@ function recording_(d) {
     sheet.appendRow(row.concat(['', '', date_(d.recordedAt), who.attempt]));
     const r = sheet.getLastRow();
     sheet.getRange(r, RD.recording).setFormula('=HYPERLINK("' + url + '","▶ Listen")');
-    /* A box for each word in bold; the Score counts the ticked ones (blank until the first tick). */
+    /* A box for each group of words in bold; the Score counts the ticked ones (blank until the first tick). */
     sheet.getRange(r, RD.first, 1, MAX[d.qid]).insertCheckboxes();
     const boxes = col_(RD.first) + r + ':' + col_(RD.first + MAX[d.qid] - 1) + r;
     sheet.getRange(r, RD.score).setFormula('=IF(COUNTIF(' + boxes + ',TRUE)=0,"",COUNTIF(' + boxes + ',TRUE))');
@@ -37,9 +37,9 @@ function recording_(d) {
   return { ok: true, url: url, id: file.getId() };
 }
 
-/* The reading's tab. Its headers (each word in bold, what it is graded on and, in the teacher's
-   copy, what to listen for) are written when it is made and each time setup runs; one with other
-   words keeps its rows and becomes «Reading (old)». */
+/* The reading's tab. Its headers (each group of words in bold, its pattern and, in the teacher's
+   copy, its pitch levels and what to listen for) are written when it is made and each time setup
+   runs; one with other words keeps its rows and becomes «Reading (old)». */
 function readingSheet_(qid, refresh) {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
   const headers = readingHeaders_();

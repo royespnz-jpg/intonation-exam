@@ -2,7 +2,7 @@
   "name": "intonation-exam",
   "version": "1.0.0",
   "private": true,
-  "description": "The intonation exam: one text read aloud, with 25 words in bold graded (five each of intonation, connected speech, stress, vowels and consonants); one minute to prepare and one to read, with recording and the teacher's Google Apps Script, where each word in bold gets a box to tick.",
+  "description": "The intonation exam: one text read aloud, the intonation of its 25 groups of words in bold graded; one minute to prepare and two to read, with recording and the teacher's Google Apps Script, where each group in bold gets a box to tick.",
   "type": "module",
   "scripts": {
     "start": "node scripts/serve.mjs",

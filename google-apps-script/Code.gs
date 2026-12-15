@@ -3,15 +3,13 @@
  *
  * Recibe las grabaciones del examen (un texto leído en voz alta) y las guarda
  * en tu Google Drive y en esta planilla. La hoja «Reading» tiene una fila por
- * estudiante: ▶ Listen y una casilla por cada palabra en negrita (25: cinco de
- * entonación, de connected speech, de acento, de vocales y de consonantes).
- * Marcá las que dijo bien y la nota se suma sola. La hoja Exams junta la nota
- * y el porcentaje del curso.
+ * estudiante: ▶ Listen y una casilla por cada grupo de palabras en negrita (25,
+ * cada uno un patrón de entonación). Marcá los que dijo con su patrón y la nota
+ * se suma sola. La hoja Exams junta la nota y el porcentaje del curso.
  *
- * Lo que hay que escuchar en cada palabra (los niveles de tono, el sonido, la
- * sílaba acentuada) solo está en tu copia del script (en los encabezados de
- * «Reading» y en la hoja «Items»), nunca en la página ni en el repositorio:
- * pegá la copia que te mandaron, no la del repositorio.
+ * Los niveles de tono de cada uno solo están en tu copia del script (en los
+ * encabezados de «Reading» y en la hoja «Items»), nunca en la página ni en el
+ * repositorio: pegá la copia que te mandaron, no la del repositorio.
  *
  * Instalación (una vez):
  *   1. Creá una planilla nueva (sheets.new) → Extensiones → Apps Script.
@@ -30,8 +28,8 @@ const ROOT_FOLDER = 'Intonation Exam — Recordings';
 const MAX_AUDIO_BYTES = 20 * 1024 * 1024;
 
 /* exam:start */
-/* The exam, as the page shows it, and every word or phrase in bold with what it is graded on;
-   what to listen for only in the teacher’s copy. Made from js/format.js: npm run gs. */
+/* The exam, as the page shows it, and every thought group in bold with its intonation pattern;
+   the pitch levels only in the teacher’s copy. Made from js/format.js: npm run gs. */
 const READINGS_META = [
   ["r1","Reading",25],
 ];
@@ -42,31 +40,31 @@ READINGS_META.forEach(function (r) { LABELS[r[0]] = r[1]; MAX[r[0]] = r[2]; });
 const TOTAL = 25;
 const WEIGHT = 5;
 const ITEMS = [
-  [1,"There must be another way","Intonation","",""],
-  [2,"told","Vowels","",""],
-  [3,"discouraged","Stress","",""],
-  [4,"listening and","Connected speech","",""],
-  [5,"track","Vowels","",""],
-  [6,"imitate","Stress","",""],
-  [7,"mimic","Vowels","",""],
-  [8,"rhythm","Consonants","",""],
-  [9,"musicality","Stress","",""],
-  [10,"kept falling","Connected speech","",""],
-  [11,"want to","Connected speech","",""],
-  [12,"copy","Vowels","",""],
-  [13,"voice","Consonants","",""],
-  [14,"speak","Vowels","",""],
-  [15,"German","Consonants","",""],
-  [16,"practiced","Consonants","",""],
-  [17,"lots of","Connected speech","",""],
-  [18,"figured it out","Connected speech","",""],
-  [19,"three things","Consonants","",""],
-  [20,"the audio, the printed text, and a pencil","Intonation","",""],
-  [21,"To learn words","Intonation","",""],
-  [22,"International","Stress","",""],
-  [23,"For intonation patterns...nothing.","Intonation","",""],
-  [24,"accessible","Stress","",""],
-  [25,"Ready?","Intonation","",""],
+  [1,"There must be another way","Statement","",""],
+  [2,"trying to imitate it as closely as possible","Statement","",""],
+  [3,"I could make the sounds","Nonfinal: closely connected","",""],
+  [4,"the rhythm, the pitch, and the musicality","Series with and","",""],
+  [5,"I kept falling short","Statement","",""],
+  [6,"I didn’t want to do impressions","Nonfinal: closely connected","",""],
+  [7,"and copy someone else’s voice","Statement","",""],
+  [8,"to speak, understand, and be understood","Series with and","",""],
+  [9,"just like any natural-born German would","Statement","",""],
+  [10,"So I practiced hard","Nonfinal: closely connected","",""],
+  [11,"and did lots of research","Statement","",""],
+  [12,"One day","Nonfinal: suspense","",""],
+  [13,"I finally figured it out","Statement","",""],
+  [14,"The solution was simple","Statement","",""],
+  [15,"I only needed three things","Nonfinal: suspense","",""],
+  [16,"the audio, the printed text, and a pencil","Series with and","",""],
+  [17,"To learn words","Nonfinal: closely connected","",""],
+  [18,"we have written language and dictionaries","Statement","",""],
+  [19,"To learn sounds","Nonfinal: closely connected","",""],
+  [20,"we have romanization and the International Phonetic Alphabet (IPA)","Statement","",""],
+  [21,"For intonation patterns...","Nonfinal: suspense","",""],
+  [22,"nothing","Statement","",""],
+  [23,"so it can be studied and learned just like words and sounds are","Statement","",""],
+  [24,"Ready?","Yes-no question","",""],
+  [25,"Let’s get started","Command","",""],
 ];
 /* exam:end */
 
@@ -80,14 +78,14 @@ const SHEETS = {
   },
   items: {
     name: 'Items',
-    headers: ['Item', 'Words in bold', 'Graded on', 'Pitch levels', 'What to listen for'],
+    headers: ['Item', 'Words in bold', 'Intonation pattern', 'Pitch levels', 'What to listen for'],
   },
   rubric: {
     name: 'Rubric',
     headers: ['Part', 'How to score'],
   },
 };
-/* Columns of «Exams», and of «Reading»: a box for each word in bold, then the Score. */
+/* Columns of «Exams», and of «Reading»: a box for each group of words in bold, then the Score. */
 const EX = { status: 4, score: 5, pct: 6, finished: 7, left: 8, restarts: 9, folder: 10, attempt: 11 };
 const RD = { recording: 3, seconds: 4, first: 5, score: 5 + TOTAL, comments: 6 + TOTAL, recorded: 7 + TOTAL, attempt: 8 + TOTAL };
 
@@ -103,7 +101,7 @@ function setup() {
     rootFolder_();
     const msg = 'Listo: hojas Exams, ' + QUESTIONS.map(function (q) { return LABELS[q]; }).join(', ') +
       ', Items y Rubric, y la carpeta «' + ROOT_FOLDER + '» en tu Drive.' +
-      (hasKey_() ? '' : ' OJO: esta copia no tiene lo que hay que escuchar en cada palabra.') +
+      (hasKey_() ? '' : ' OJO: esta copia no tiene los niveles de tono.') +
       ' Ahora implementá la aplicación web.';
     Logger.log(msg);
     return msg;
@@ -112,10 +110,10 @@ function setup() {
 
 function rubric_() {
   return [
-    ['Reading', 'The «Reading» tab has a row for each student. Press ▶ Listen and tick the box of each word or phrase ' +
-      'in bold said well: the Score is the number of ticks, 0 to ' + TOTAL + '. The header of each column has the ' +
-      'words, what they are graded on (intonation, connected speech, stress, vowels or consonants) and what to listen ' +
-      'for (also on the «Items» tab). If none is right, type 0 in the Score.'],
+    ['Reading', 'The «Reading» tab has a row for each student. Press ▶ Listen and tick the box of each group of words ' +
+      'in bold said with the intonation of its pattern: the Score is the number of ticks, 0 to ' + TOTAL + '. The header ' +
+      'of each column has the words, their pattern, their pitch levels and what to listen for (also on the «Items» tab). ' +
+      'If none is right, type 0 in the Score.'],
     ['Exams', 'The score and the percentage appear by themselves. “—”: the reading was not recorded. Blank: it is not ' +
       'scored yet.'],
     ['Total', TOTAL + ' points, ' + WEIGHT + ' % of the course. Percentage = points × ' + WEIGHT + ' ÷ ' + TOTAL +
@@ -123,9 +121,9 @@ function rubric_() {
   ];
 }
 
-/* True when this copy has what to listen for in every item (the teacher's copy). */
+/* True when this copy has the pitch levels of every item (the teacher's copy). */
 function hasKey_() {
-  return ITEMS.every(function (r) { return r[4] !== ''; });
+  return ITEMS.every(function (r) { return r[3] !== ''; });
 }
 
 function onOpen() {
@@ -242,7 +240,7 @@ function recording_(d) {
     sheet.appendRow(row.concat(['', '', date_(d.recordedAt), who.attempt]));
     const r = sheet.getLastRow();
     sheet.getRange(r, RD.recording).setFormula('=HYPERLINK("' + url + '","▶ Listen")');
-    /* A box for each word in bold; the Score counts the ticked ones (blank until the first tick). */
+    /* A box for each group of words in bold; the Score counts the ticked ones (blank until the first tick). */
     sheet.getRange(r, RD.first, 1, MAX[d.qid]).insertCheckboxes();
     const boxes = col_(RD.first) + r + ':' + col_(RD.first + MAX[d.qid] - 1) + r;
     sheet.getRange(r, RD.score).setFormula('=IF(COUNTIF(' + boxes + ',TRUE)=0,"",COUNTIF(' + boxes + ',TRUE))');
@@ -253,9 +251,9 @@ function recording_(d) {
   return { ok: true, url: url, id: file.getId() };
 }
 
-/* The reading's tab. Its headers (each word in bold, what it is graded on and, in the teacher's
-   copy, what to listen for) are written when it is made and each time setup runs; one with other
-   words keeps its rows and becomes «Reading (old)». */
+/* The reading's tab. Its headers (each group of words in bold, its pattern and, in the teacher's
+   copy, its pitch levels and what to listen for) are written when it is made and each time setup
+   runs; one with other words keeps its rows and becomes «Reading (old)». */
 function readingSheet_(qid, refresh) {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
   const headers = readingHeaders_();

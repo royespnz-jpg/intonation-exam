@@ -1,9 +1,9 @@
-import { READINGS, RESPONSES, INTRO, TOTAL_POINTS, WEIGHT, CLOCK, PREP, RESPONSE, MAX_RECORDING, CATEGORIES, PER_CATEGORY, duration, directions, buildTimeline, aboutMinutes, resumeIndex, itemsOf } from './format.js?v=202612150200';
-import { clockHtml, runClock, idleClock, fmt } from './clock.js?v=202612150200';
-import { unlockAudio, beep, speak, stopSpeaking, openMicrophone, closeMicrophone, levelMeter, startRecording } from './audio.js?v=202612150200';
-import { scriptUrl, saveScriptUrl, isScriptUrl, ping, report, enqueue, onUpload, pendingUploads, resumeUploads } from './api.js?v=202612150200';
-import { saveRecording, allRecordings } from './store.js?v=202612150200';
-import { TEACHER_CODE, SCRIPT_VERSION, SCRIPT_APP } from './config.js?v=202612150200';
+import { READINGS, RESPONSES, INTRO, TOTAL_POINTS, WEIGHT, CLOCK, PREP, RESPONSE, MAX_RECORDING, PATTERNS, duration, directions, buildTimeline, aboutMinutes, resumeIndex, itemsOf } from './format.js?v=202612150256';
+import { clockHtml, runClock, idleClock, fmt } from './clock.js?v=202612150256';
+import { unlockAudio, beep, speak, stopSpeaking, openMicrophone, closeMicrophone, levelMeter, startRecording } from './audio.js?v=202612150256';
+import { scriptUrl, saveScriptUrl, isScriptUrl, ping, report, enqueue, onUpload, pendingUploads, resumeUploads } from './api.js?v=202612150256';
+import { saveRecording, allRecordings } from './store.js?v=202612150256';
+import { TEACHER_CODE, SCRIPT_VERSION, SCRIPT_APP } from './config.js?v=202612150256';
 
 const app = document.getElementById('app');
 // A length of time, short: 60 → "1 min", 50 → "50 s".
@@ -62,7 +62,7 @@ function renderStart(error = '') {
     <section class="start-hero">
       <p class="eyebrow">${NAME}${DEMO ? ' · <b>demo</b>' : ''}</p>
       <h1>Let your voice rise and fall.</h1>
-      <p class="lede">One text to read aloud. The words in bold are graded: ${esc(CATEGORIES.map((c) => c.toLowerCase()).join(', ').replace(/, ([^,]+)$/, ' and $1'))}.
+      <p class="lede">One text to read aloud. The words in bold are graded on their intonation.
         ${CLOCK
           ? 'A clock counts down the time to prepare; when it reaches zero you hear a beep, your microphone turns on, and it records while you read aloud.'
           : 'There is no clock: prepare as long as you need, then press <b>Start recording</b>, wait for the beep and read aloud.'}</p>
@@ -70,7 +70,7 @@ function renderStart(error = '') {
         ${READINGS.map((r, i) => `<li><span class="po-label">${esc(RESPONSES[i].label)}</span><span class="po-title">${esc(r.title)}: one text, read aloud</span>
           <span class="po-time">${CLOCK ? `${short(PREP)} to prepare · ${short(RESPONSE)} to read` : 'No time limit'}</span></li>`).join('')}
       </ol>
-      <p class="po-points">${TOTAL_POINTS} points: a point for each word or phrase in bold said well.</p>
+      <p class="po-points">${TOTAL_POINTS} points: a point for each group of words in bold said with the right intonation.</p>
     </section>
     <form class="card start-form" data-start novalidate>
       <h2>Your details</h2>
@@ -157,10 +157,10 @@ function renderCheck(resuming = false) {
             ? `<li>The exam runs by itself. You can’t pause it or go back.</li>
           <li>The text appears when the <b>Preparation time</b> starts: read it silently.</li>
           <li>When the clock says <b>Reading time</b>, the microphone is recording: read the text aloud, and take care with the
-            words in bold.</li>`
+            intonation of the words in bold.</li>`
             : `<li>There is no clock: take the time you need. You can’t go back to a part you have finished.</li>
           <li>The text appears after the directions: read it silently and prepare.</li>
-          <li>When you are ready, press <b>Start recording</b>. After the beep, read the text aloud, taking care with the words in bold,
+          <li>When you are ready, press <b>Start recording</b>. After the beep, read the text aloud, taking care with the intonation of the words in bold,
             then press <b>Stop recording</b>.</li>`
         }
           <li>Stay on this page until the end, when your recordings are sent.</li>
@@ -306,12 +306,12 @@ export function readingHtml(r, { numbers = false } = {}) {
   return `<div class="reading passage">${r.paragraphs.map((p) => `<p>${mark(p)}</p>`).join('')}</div>`;
 }
 
-// What is graded: each word or phrase in bold, its number and what it is graded on.
+// What is graded: each thought group in bold, its number and its intonation pattern.
 function itemsHtml(r) {
   const items = itemsOf(r);
   return `<table class="items">
-    <thead><tr><th>#</th><th>Words in bold</th><th>Graded on</th></tr></thead>
-    <tbody>${items.map((it) => `<tr><td class="q">${it.n}</td><td><b>${esc(it.words)}</b></td><td>${esc(it.category)}</td></tr>`).join('')}</tbody>
+    <thead><tr><th>#</th><th>Words in bold</th><th>Intonation pattern</th></tr></thead>
+    <tbody>${items.map((it) => `<tr><td class="q">${it.n}</td><td><b>${esc(it.words)}</b></td><td>${esc(it.pattern)}</td></tr>`).join('')}</tbody>
   </table>`;
 }
 
@@ -503,7 +503,7 @@ function renderTeacher(message = '', draft = null) {
     <form class="card" data-teacher>
       <h2>1 · Your Google Script</h2>
       <p>Paste the web app URL of the exam’s Google Apps Script (it ends in <code>/exec</code>): the exam’s own, not the
-        practice’s. Recordings go to your Drive, and to the «Reading» tab of your sheet, with a box for each word in bold.</p>
+        practice’s. Recordings go to your Drive, and to the «Reading» tab of your sheet, with a box for each group of words in bold.</p>
       <div class="row"><input name="url" value="${esc(draft ?? url)}" placeholder="https://script.google.com/macros/s/…/exec" spellcheck="false">
         <button class="btn" type="button" data-test-script>Test</button><button class="btn primary" type="submit">Save</button></div>
       <p class="status" data-teacher-status aria-live="polite">${esc(message)}</p>
@@ -528,10 +528,10 @@ function renderTeacher(message = '', draft = null) {
     </section>
     <section class="card">
       <h2>4 · The text and what is graded</h2>
-      <p class="muted small">${TOTAL_POINTS} points, worth ${WEIGHT} % of the course: a point for each word or phrase in bold,
-        ${PER_CATEGORY} for each of ${esc(CATEGORIES.map((c) => c.toLowerCase()).join(', ').replace(/, ([^,]+)$/, ' and $1'))}. On your sheet, the
-        «Reading» tab has a row for each student, with a box for each one; tick the ones said well and the score adds itself.
-        What to listen for in each one is in your sheet, never on this page. Students see the text without the numbers.</p>
+      <p class="muted small">${TOTAL_POINTS} points, worth ${WEIGHT} % of the course: a point for each group of words in bold said
+        with its intonation pattern. On your sheet, the «Reading» tab has a row for each student, with a box for each one; tick
+        the ones said well and the score adds itself. The pitch levels of each one are in your sheet, never on this page.
+        Students see the text without the numbers or the names of the patterns.</p>
       ${READINGS.map((r) => readingHtml(r, { numbers: true }) + itemsHtml(r)).join('')}
     </section>
     <section class="card">

@@ -10,7 +10,7 @@ function setup() {
     rootFolder_();
     const msg = 'Listo: hojas Exams, ' + QUESTIONS.map(function (q) { return LABELS[q]; }).join(', ') +
       ', Items y Rubric, y la carpeta «' + ROOT_FOLDER + '» en tu Drive.' +
-      (hasKey_() ? '' : ' OJO: esta copia no tiene lo que hay que escuchar en cada palabra.') +
+      (hasKey_() ? '' : ' OJO: esta copia no tiene los niveles de tono.') +
       ' Ahora implementá la aplicación web.';
     Logger.log(msg);
     return msg;
@@ -19,10 +19,10 @@ function setup() {
 
 function rubric_() {
   return [
-    ['Reading', 'The «Reading» tab has a row for each student. Press ▶ Listen and tick the box of each word or phrase ' +
-      'in bold said well: the Score is the number of ticks, 0 to ' + TOTAL + '. The header of each column has the ' +
-      'words, what they are graded on (intonation, connected speech, stress, vowels or consonants) and what to listen ' +
-      'for (also on the «Items» tab). If none is right, type 0 in the Score.'],
+    ['Reading', 'The «Reading» tab has a row for each student. Press ▶ Listen and tick the box of each group of words ' +
+      'in bold said with the intonation of its pattern: the Score is the number of ticks, 0 to ' + TOTAL + '. The header ' +
+      'of each column has the words, their pattern, their pitch levels and what to listen for (also on the «Items» tab). ' +
+      'If none is right, type 0 in the Score.'],
     ['Exams', 'The score and the percentage appear by themselves. “—”: the reading was not recorded. Blank: it is not ' +
       'scored yet.'],
     ['Total', TOTAL + ' points, ' + WEIGHT + ' % of the course. Percentage = points × ' + WEIGHT + ' ÷ ' + TOTAL +
@@ -30,9 +30,9 @@ function rubric_() {
   ];
 }
 
-/* True when this copy has what to listen for in every item (the teacher's copy). */
+/* True when this copy has the pitch levels of every item (the teacher's copy). */
 function hasKey_() {
-  return ITEMS.every(function (r) { return r[4] !== ''; });
+  return ITEMS.every(function (r) { return r[3] !== ''; });
 }
 
 function onOpen() {

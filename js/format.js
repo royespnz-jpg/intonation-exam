@@ -5,15 +5,15 @@
 //                 (one minute), then the microphone records the reading (two
 //                 minutes). The clock runs every step by itself.
 //
-// The words in **bold** are what is graded: five for each of intonation,
-// connected speech, stress, vowels and consonants (ITEMS says which is which,
-// in the order they appear). A point for each one said well: 25 points.
+// The words in **bold** are what is graded: 25 thought groups, each one an
+// intonation pattern of the manual's inventory (`items` names the pattern of
+// each, in the order they appear). A point for each one said with its pattern:
+// 25 points. The students see the bold, not the names of the patterns.
 //
-// What the teacher listens for in each one (the pitch levels of the intonation,
-// the sound, the syllable that takes the stress) is not here: this page and its
-// repository are public. It is only in the teacher's Apps Script (the headers
-// of the «Reading» tab and the «Items» tab), made from a private file that is
-// not in the repository.
+// The pitch levels of each one, and what the teacher listens for, are not here:
+// this page and its repository are public. They are only in the teacher's Apps
+// Script (the headers of the «Reading» tab and the «Items» tab), made from a
+// private file that is not in the repository.
 
 // The clock. On (true): the clocks below run every step by themselves. Off
 // (false): nothing is timed; the students start and stop the recording.
@@ -33,9 +33,16 @@ export const WEIGHT = 5;
 const NUMBERS = ['', 'one', 'two', 'three', 'four', 'five'];
 export const duration = (s) => (s % 60 ? `${s} seconds` : s === 60 ? 'one minute' : `${NUMBERS[s / 60] || s / 60} minutes`);
 
-// What is graded, five words or phrases of each.
-export const CATEGORIES = ['Intonation', 'Connected speech', 'Stress', 'Vowels', 'Consonants'];
-export const PER_CATEGORY = 5;
+// The intonation patterns the words in bold are graded on (the names of the
+// manual's inventory, as in the practice).
+export const PATTERNS = [
+  'Statement',
+  'Command',
+  'Yes-no question',
+  'Nonfinal: closely connected',
+  'Nonfinal: suspense',
+  'Series with and',
+];
 
 export const READINGS = [
   {
@@ -48,42 +55,42 @@ export const READINGS = [
     // the lines about words, sounds and intonation patterns, “That’s why I’ve developed a
     // system…” and the end.
     paragraphs: [
-      '“**There must be another way**,” I **told** myself, **discouraged**.',
-      'I had spent what seemed like countless hours **listening and** re-listening to a German language audio **track**, trying to **imitate** it as closely as possible.',
-      'I could make the sounds, but when I tried to **mimic** the **rhythm**, the pitch, and the **musicality** of the German native speaker, I **kept falling** short.',
-      'I didn’t **want to** do impressions, and **copy** someone else’s **voice**. I wanted to **speak**, understand, and be understood, just like any natural-born **German** would. So I **practiced** hard, and did **lots of** research. One day, I finally **figured it out**.',
-      'The solution was simple. I only needed **three things**: **the audio, the printed text, and a pencil**.',
-      '**To learn words**, we have written language and dictionaries. To learn sounds, we have romanization and the **International** Phonetic Alphabet (IPA). **For intonation patterns...nothing.**',
-      'That’s why I’ve developed a system to make intonation **accessible** to language learners, so it can be studied and learned just like words and sounds are.',
-      '**Ready?** Let’s get started.',
+      '“**There must be another way**,” I told myself, discouraged.',
+      'I had spent what seemed like countless hours listening and re-listening to a German language audio track, **trying to imitate it as closely as possible**.',
+      '**I could make the sounds**, but when I tried to mimic **the rhythm, the pitch, and the musicality** of the German native speaker, **I kept falling short**.',
+      '**I didn’t want to do impressions**, **and copy someone else’s voice**. I wanted **to speak, understand, and be understood**, **just like any natural-born German would**. **So I practiced hard**, **and did lots of research**. **One day**, **I finally figured it out**.',
+      '**The solution was simple**. **I only needed three things**: **the audio, the printed text, and a pencil**.',
+      '**To learn words**, **we have written language and dictionaries**. **To learn sounds**, **we have romanization and the International Phonetic Alphabet (IPA)**. **For intonation patterns...****nothing**.',
+      'That’s why I’ve developed a system to make intonation accessible to language learners, **so it can be studied and learned just like words and sounds are**.',
+      '**Ready?** **Let’s get started**.',
     ],
-    // What each word in bold is graded on, in order.
+    // The intonation pattern of each thought group in bold, in order.
     items: [
-      'Intonation', // There must be another way
-      'Vowels', // told
-      'Stress', // discouraged
-      'Connected speech', // listening and
-      'Vowels', // track
-      'Stress', // imitate
-      'Vowels', // mimic
-      'Consonants', // rhythm
-      'Stress', // musicality
-      'Connected speech', // kept falling
-      'Connected speech', // want to
-      'Vowels', // copy
-      'Consonants', // voice
-      'Vowels', // speak
-      'Consonants', // German
-      'Consonants', // practiced
-      'Connected speech', // lots of
-      'Connected speech', // figured it out
-      'Consonants', // three things
-      'Intonation', // the audio, the printed text, and a pencil
-      'Intonation', // To learn words
-      'Stress', // International
-      'Intonation', // For intonation patterns...nothing.
-      'Stress', // accessible
-      'Intonation', // Ready?
+      'Statement', // There must be another way
+      'Statement', // trying to imitate it as closely as possible
+      'Nonfinal: closely connected', // I could make the sounds,
+      'Series with and', // the rhythm, the pitch, and the musicality
+      'Statement', // I kept falling short
+      'Nonfinal: closely connected', // I didn’t want to do impressions,
+      'Statement', // and copy someone else’s voice
+      'Series with and', // to speak, understand, and be understood
+      'Statement', // just like any natural-born German would
+      'Nonfinal: closely connected', // So I practiced hard,
+      'Statement', // and did lots of research
+      'Nonfinal: suspense', // One day,
+      'Statement', // I finally figured it out
+      'Statement', // The solution was simple
+      'Nonfinal: suspense', // I only needed three things:
+      'Series with and', // the audio, the printed text, and a pencil
+      'Nonfinal: closely connected', // To learn words,
+      'Statement', // we have written language and dictionaries
+      'Nonfinal: closely connected', // To learn sounds,
+      'Statement', // we have romanization and the International Phonetic Alphabet (IPA)
+      'Nonfinal: suspense', // For intonation patterns...
+      'Statement', // nothing
+      'Statement', // so it can be studied and learned just like words and sounds are
+      'Yes-no question', // Ready?
+      'Command', // Let’s get started
     ],
   },
 ];
@@ -94,20 +101,17 @@ export const bold = (s) => [...s.matchAll(/\*\*(.+?)\*\*/g)].map((m) => m[1]);
 // The text with the words in bold in CAPITALS (the teacher's sheet).
 export const caps = (s) => s.replace(/\*\*(.+?)\*\*/g, (m, w) => w.toUpperCase());
 
-// What is graded in a reading: each word or phrase in bold, its number and what it is graded on.
-export const itemsOf = (r) => bold(r.paragraphs.join(' ')).map((words, i) => ({ n: i + 1, words, category: r.items[i] }));
+// What is graded in a reading: each thought group in bold, its number and its intonation pattern.
+export const itemsOf = (r) => bold(r.paragraphs.join(' ')).map((words, i) => ({ n: i + 1, words, pattern: r.items[i] }));
 
-// Points: a point for each word or phrase in bold said well.
+// Points: a point for each thought group in bold said with its pattern.
 export const READING_POINTS = READINGS.map((r) => r.items.length);
 export const TOTAL_POINTS = READING_POINTS.reduce((a, b) => a + b, 0);
-
-const list = (words) => `${words.slice(0, -1).join(', ')} and ${words.at(-1)}`;
-const graded = () => list(CATEGORIES.map((c) => c.toLowerCase()));
 
 // The directions say the clocks when the clock is on, and the buttons when it is off.
 export const intro = (clock = CLOCK) =>
   'This is the intonation exam. You will read aloud one text. ' +
-  `The words in bold are graded: ${graded()}. ` +
+  'The words in bold are graded on their intonation. ' +
   (clock
     ? `You will have ${duration(PREP)} to prepare and ${duration(RESPONSE)} to read the text aloud. ` +
       'The exam runs by itself. Your microphone turns on when it is time to read and turns off when the time is up. You cannot pause or go back.'
@@ -116,7 +120,7 @@ export const intro = (clock = CLOCK) =>
 export const INTRO = intro();
 
 export const directions = (_reading, clock = CLOCK) =>
-  'In this part, you will read aloud the text on the screen. Read it as naturally as you can, and take care with the words in bold: they are graded. ' +
+  'In this part, you will read aloud the text on the screen. Read it as naturally as you can, and take care with the intonation of the words in bold: they are graded. ' +
   (clock
     ? `You will have ${duration(PREP)} to prepare. Then you will have ${duration(RESPONSE)} to read the text aloud.`
     : 'Take the time you need to prepare. When you are ready, press Start recording and read the text aloud. When you finish, press Stop recording.');
