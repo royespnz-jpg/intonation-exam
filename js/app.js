@@ -1,9 +1,9 @@
-import { READINGS, RESPONSES, INTRO, TOTAL_POINTS, WEIGHT, CLOCK, PREP, RESPONSE, MAX_RECORDING, CATEGORIES, PER_CATEGORY, duration, directions, buildTimeline, aboutMinutes, resumeIndex, itemsOf } from './format.js?v=202612150144';
-import { clockHtml, runClock, idleClock, fmt } from './clock.js?v=202612150144';
-import { unlockAudio, beep, speak, stopSpeaking, openMicrophone, closeMicrophone, levelMeter, startRecording } from './audio.js?v=202612150144';
-import { scriptUrl, saveScriptUrl, isScriptUrl, ping, report, enqueue, onUpload, pendingUploads, resumeUploads } from './api.js?v=202612150144';
-import { saveRecording, allRecordings } from './store.js?v=202612150144';
-import { TEACHER_CODE, SCRIPT_VERSION, SCRIPT_APP } from './config.js?v=202612150144';
+import { READINGS, RESPONSES, INTRO, TOTAL_POINTS, WEIGHT, CLOCK, PREP, RESPONSE, MAX_RECORDING, CATEGORIES, PER_CATEGORY, duration, directions, buildTimeline, aboutMinutes, resumeIndex, itemsOf } from './format.js?v=202612150200';
+import { clockHtml, runClock, idleClock, fmt } from './clock.js?v=202612150200';
+import { unlockAudio, beep, speak, stopSpeaking, openMicrophone, closeMicrophone, levelMeter, startRecording } from './audio.js?v=202612150200';
+import { scriptUrl, saveScriptUrl, isScriptUrl, ping, report, enqueue, onUpload, pendingUploads, resumeUploads } from './api.js?v=202612150200';
+import { saveRecording, allRecordings } from './store.js?v=202612150200';
+import { TEACHER_CODE, SCRIPT_VERSION, SCRIPT_APP } from './config.js?v=202612150200';
 
 const app = document.getElementById('app');
 // A length of time, short: 60 → "1 min", 50 → "50 s".

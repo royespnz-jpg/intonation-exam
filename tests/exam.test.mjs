@@ -13,18 +13,18 @@ import { syllablesOf } from './syllables.mjs';
 const repeated = (list) => list.filter((x, i) => list.indexOf(x) !== i);
 const [READING] = READINGS;
 const text = READING.paragraphs.join(' ');
-// The sentences of the text, as it is read.
-const sentences = plain(text).match(/[^.?!]+[.?!]+[”’]?/g).map((x) => x.trim());
+// The sentences of the text, as it is read (“patterns...nothing.” is one).
+const sentences = plain(text).split(/(?<=[.?!][”’]?)\s+/);
 
-test('one page: a text to read aloud, with one minute to prepare and one to read', () => {
+test('one page: a text to read aloud, with one minute to prepare and two to read', () => {
   assert.equal(CLOCK, true);
   assert.equal(PREP, 60);
-  assert.equal(RESPONSE, 60);
+  assert.equal(RESPONSE, 120);
   assert.equal(READINGS.length, 1);
   const steps = buildTimeline();
-  assert.deepEqual(steps.map((s) => `${s.type}:${s.reading || ''}:${s.seconds || ''}`), ['intro::', 'part:r1:', 'prep:r1:60', 'response:r1:60']);
-  assert.equal(timedSeconds(steps), 120);
-  assert.equal(aboutMinutes(steps), 3);
+  assert.deepEqual(steps.map((s) => `${s.type}:${s.reading || ''}:${s.seconds || ''}`), ['intro::', 'part:r1:', 'prep:r1:60', 'response:r1:120']);
+  assert.equal(timedSeconds(steps), 180);
+  assert.equal(aboutMinutes(steps), 4);
   assert.deepEqual(RESPONSES.map((r) => [r.id, r.label]), [['r1', 'Reading']]);
   // A point for each word or phrase in bold said well: 25 points, worth 5 % of the course.
   assert.deepEqual(READING_POINTS, [25]);
@@ -35,24 +35,24 @@ test('one page: a text to read aloud, with one minute to prepare and one to read
 test('the directions say the clocks and what is graded', () => {
   assert.equal(INTRO, intro(true));
   assert.match(INTRO, /^This is the intonation exam\. You will read aloud one text\. The words in bold are graded: intonation, connected speech, stress, vowels and consonants\./);
-  assert.match(INTRO, /You will have one minute to prepare and one minute to read the text aloud\. The exam runs by itself\./);
-  assert.match(directions(READING), /take care with the words in bold: they are graded\. You will have one minute to prepare\. Then you will have one minute to read the text aloud\.$/);
-  assert.deepEqual([60, 50, 300].map(duration), ['one minute', '50 seconds', '5 minutes']);
+  assert.match(INTRO, /You will have one minute to prepare and two minutes to read the text aloud\. The exam runs by itself\./);
+  assert.match(directions(READING), /take care with the words in bold: they are graded\. You will have one minute to prepare\. Then you will have two minutes to read the text aloud\.$/);
+  assert.deepEqual([60, 50, 90, 120, 300, 600].map(duration), ['one minute', '50 seconds', '90 seconds', 'two minutes', 'five minutes', '10 minutes']);
   const steps = buildTimeline();
   assert.equal(steps[0].say, INTRO);
   assert.match(steps[1].say, /^Reading\. In this part, you will read aloud the text on the screen\./);
   assert.equal(steps[2].say, 'Begin preparing now.');
   assert.equal(steps[3].say, 'Begin reading aloud now.');
   // The sheet keeps the text, the words in bold in capitals.
-  assert.match(steps[3].prompt, /^“THERE MUST BE ANOTHER WAY,” I TOLD myself, DISCOURAGED\. I could make the sounds, but when I TRIED TO mimic /);
-  assert.match(steps[3].prompt, / READY\? LET’S GET STARTED\.$/);
+  assert.match(steps[3].prompt, /^“THERE MUST BE ANOTHER WAY,” I TOLD myself, DISCOURAGED\. I had spent what seemed like countless hours LISTENING AND re-listening /);
+  assert.match(steps[3].prompt, / FOR INTONATION PATTERNS\.\.\.NOTHING\. .* READY\? Let’s get started\.$/);
 });
 
 test('with the clock off (the switch in format.js), nothing is timed and the directions say the buttons', () => {
   const steps = buildTimeline({ clock: false });
   assert.ok(steps.every((s) => !('seconds' in s)));
   assert.equal(timedSeconds(steps), 0);
-  assert.equal(aboutMinutes(), 3);
+  assert.equal(aboutMinutes(), 4);
   assert.deepEqual(steps.filter((s) => s.type === 'response').map((s) => s.say), ['']);
   assert.match(intro(false), /press Start recording and read the text aloud; when you finish, press Stop recording\./);
   for (const s of steps) assert.doesNotMatch(s.say, /\d+ seconds|minutes?\b|time is up|runs by itself/i, s.say);
@@ -70,35 +70,39 @@ test('25 words or phrases in bold: five for each of intonation, connected speech
   assert.deepEqual(CATEGORIES.map((c) => READING.items.filter((x) => x === c).length), [5, 5, 5, 5, 5]);
   assert.deepEqual(items.map((it) => it.n), Array.from({ length: 25 }, (_, i) => i + 1));
   assert.deepEqual(items.slice(0, 4).map((it) => [it.words, it.category]), [
-    ['There must be another way', 'Intonation'], ['told', 'Vowels'], ['discouraged', 'Stress'], ['tried to', 'Connected speech'],
+    ['There must be another way', 'Intonation'], ['told', 'Vowels'], ['discouraged', 'Stress'], ['listening and', 'Connected speech'],
   ]);
   assert.deepEqual(items.slice(-3).map((it) => [it.words, it.category]), [
-    ['the audio, the printed text, and a pencil', 'Intonation'], ['Ready?', 'Intonation'], ['Let’s get started.', 'Intonation'],
+    ['For intonation patterns...nothing.', 'Intonation'], ['accessible', 'Stress'], ['Ready?', 'Intonation'],
   ]);
   // Words, not bits of words; no word graded twice.
   for (const it of items) assert.match(it.words, /^[A-Za-z’“]/, it.words);
   assert.deepEqual(repeated(items.map((it) => it.words.toLowerCase())), []);
-  // The graded words are spread over the text: every paragraph has some.
+  // The graded words are spread over the text: every paragraph has some, and no sentence more than four.
   assert.ok(READING.paragraphs.every((p) => bold(p).length > 0));
+  for (const x of READING.paragraphs.join(' ').split(/(?<=[.?!][”’]?(?:\*\*)?)\s+/)) assert.ok(bold(x).length <= 4, x);
 });
 
 test('the teacher’s text, cut to whole sentences', () => {
   // The sentences kept, in order (nothing reworded): from the first to “Let’s get started.”
   assert.equal(sentences[0], '“There must be another way,” I told myself, discouraged.');
-  assert.equal(sentences[1], 'I could make the sounds, but when I tried to mimic the rhythm, the pitch, and the musicality of the German native speaker, I kept falling short.');
+  assert.equal(sentences[1], 'I had spent what seemed like countless hours listening and re-listening to a German language audio track, trying to imitate it as closely as possible.');
+  assert.equal(sentences[2], 'I could make the sounds, but when I tried to mimic the rhythm, the pitch, and the musicality of the German native speaker, I kept falling short.');
+  assert.ok(sentences.includes('For intonation patterns...nothing.'));
   assert.equal(sentences.at(-2), 'Ready?');
   assert.equal(sentences.at(-1), 'Let’s get started.');
-  assert.equal(sentences.length, 10);
+  assert.equal(sentences.length, 15);
   for (const x of sentences) assert.match(x, /^[“A-Z].*[.?!][”]?$/, x);
   assert.equal(READING.title, 'There must be another way');
 });
 
-test('the reading fits its minute, with time to spare', () => {
+test('the reading fits its two minutes, with time to spare, and is not short', () => {
   // A learner reading steadily says about 3.5 syllables a second, with a short pause between sentences.
   const syl = syllablesOf(plain(text));
   const seconds = syl / 3.5 + 0.6 * (sentences.length - 1);
   assert.ok(seconds <= RESPONSE - 10, `about ${Math.round(seconds)} s (${syl} syllables)`);
-  assert.ok(syl >= 120, `${syl} syllables`);
+  assert.ok(seconds >= 75, `about ${Math.round(seconds)} s: more than a minute of reading`);
+  assert.ok(plain(text).split(/\s+/).length >= 160, 'about 170 words');
 });
 
 test('the page never says what to listen for (the students are graded on it)', () => {
@@ -139,7 +143,7 @@ test('after a reload: back to the reading if it was interrupted', () => {
 });
 
 test('the quick demo shortens every clock but keeps at least 3 seconds', () => {
-  assert.deepEqual(buildTimeline({ scale: 0.1 }).filter((s) => s.seconds).map((s) => s.seconds), [6, 6]);
+  assert.deepEqual(buildTimeline({ scale: 0.1 }).filter((s) => s.seconds).map((s) => s.seconds), [6, 12]);
   assert.ok(buildTimeline({ scale: 0.001 }).filter((s) => s.seconds).every((s) => s.seconds === 3));
 });
 
@@ -151,7 +155,7 @@ test('helpers: plain text, words in bold, capitals', () => {
 });
 
 test('the clock shows mm:ss and rounds up', () => {
-  assert.equal(fmt(60), '01:00');
+  assert.equal(fmt(120), '02:00');
   assert.equal(fmt(59.2), '01:00');
   assert.equal(fmt(-1), '00:00');
 });

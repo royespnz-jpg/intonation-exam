@@ -441,8 +441,8 @@ audio {
   color: var(--accent);
 }
 .task h2 {
-  font-size: clamp(1.7rem, 3.2vw, 2.3rem);
-  margin: 4px 0 14px;
+  font-size: clamp(1.4rem, 2.6vw, 2rem);
+  margin: 2px 0 10px;
 }
 .directions {
   max-width: 62ch;
@@ -828,14 +828,17 @@ details summary {
   font-size: 0.85rem;
 }
 
-/* The text to read aloud: its paragraphs, and the words in bold that are graded. */
+/* The text to read aloud: its paragraphs, and the words in bold that are graded. The whole
+   text fits on a laptop screen (1366 × 768 and up) without scrolling: its size follows the
+   height of the window as well as its width. */
 .reading.passage {
-  max-width: 68ch;
-  font-size: clamp(1.05rem, min(1.6vw, 2.6vh), 1.32rem);
-  line-height: 1.7;
+  max-width: 80ch;
+  padding: clamp(16px, 2.2vw, 26px) clamp(18px, 2.6vw, 30px);
+  font-size: clamp(0.95rem, min(1.45vw, 2.3vh), 1.28rem);
+  line-height: 1.58;
 }
 .reading.passage p {
-  margin: 0 0 0.7em;
+  margin: 0 0 0.45em;
 }
 .reading.passage p:last-child {
   margin-bottom: 0;

@@ -147,7 +147,7 @@ test('setup makes the tabs, the items, the rubric and the Drive folder', () => {
   assert.deepEqual(head.slice(0, 4), ['Student', 'Group', 'Recording', 'Seconds']);
   assert.equal(head[4], '1. There must be another way\nIntonation', 'the public copy: nothing to listen for');
   assert.equal(head[5], '2. told\nVowels');
-  assert.equal(head[28], '25. Let’s get started.\nIntonation');
+  assert.equal(head[28], '25. Ready?\nIntonation');
   assert.deepEqual(head.slice(29), ['Score (of 25)', 'Comments', 'Recorded', 'Attempt']);
   assert.deepEqual(sheets.get('Reading').frozen, { rows: 1, cols: 3 });
   const items = sheets.get('Items').data;
@@ -197,7 +197,7 @@ test('an exam: start, the reading in the student’s folder, a box for each word
   ctx.setup();
   assert.equal(post({ type: 'start', ...who, startedAt: '2026-12-16T15:00:00Z' }).ok, true);
   assert.equal(post({ type: 'start', ...who }).duplicate, true);
-  const res = post({ type: 'recording', ...who, qid: 'r1', prompt: 'The text.', durationSec: 59.6, mime: 'audio/webm;codecs=opus', audio, recordedAt: '2026-12-16T15:02:00Z' });
+  const res = post({ type: 'recording', ...who, qid: 'r1', prompt: 'The text.', durationSec: 119.6, mime: 'audio/webm;codecs=opus', audio, recordedAt: '2026-12-16T15:03:00Z' });
   assert.equal(res.ok, true, res.error);
   const again = post({ type: 'recording', ...who, qid: 'r1', mime: 'audio/webm', audio });
   assert.deepEqual(again, { ok: true, duplicate: true, url: 'https://drive/file/0' });
@@ -209,7 +209,7 @@ test('an exam: start, the reading in the student’s folder, a box for each word
   const reading = sheets.get('Reading');
   assert.equal(reading.data.length, 2);
   const row = reading.data[1];
-  assert.deepEqual(row.slice(0, 4), ['Ana Pérez', '3B', '', 60]);
+  assert.deepEqual(row.slice(0, 4), ['Ana Pérez', '3B', '', 120]);
   assert.deepEqual(row.slice(4, 29), Array(25).fill(false), '25 boxes, none ticked');
   assert.equal(row[32], who.attempt);
   assert.equal(reading.formulas.get('2,3'), '=HYPERLINK("https://drive/file/0","▶ Listen")');

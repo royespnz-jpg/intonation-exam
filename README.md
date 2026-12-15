@@ -8,24 +8,26 @@ Drive y a una planilla donde marcás, palabra por palabra, las que se dijeron bi
 
 | Parte | Qué hacen | Tiempo | Puntos |
 | --- | --- | --- | --- |
-| **Reading** | Leen en voz alta el texto *There must be another way* | 1 minuto para preparar, 1 minuto para leer | 25 |
+| **Reading** | Leen en voz alta el texto *There must be another way* | 1 minuto para preparar, 2 minutos para leer | 25 |
 
-El examen vale **5 %** del curso (puntos × 5 ÷ 25) y dura unos 3 minutos. Las consignas se oyen (voz del navegador) y
+El examen vale **5 %** del curso (puntos × 5 ÷ 25) y dura unos 4 minutos. Las consignas se oyen (voz del navegador) y
 se leen en pantalla. El texto aparece cuando empieza el reloj de preparación.
 
-- **El texto es el tuyo, acortado para que entre en un minuto.** Son oraciones enteras, en orden y sin cambiar nada: la
-  primera (“There must be another way,” I told myself, discouraged.), la de “I could make the sounds… I kept falling
-  short.”, de “I didn’t want to do impressions…” a “One day, I finally figured it out.” (sin “In my mind…”), “The
-  solution was simple.”, “I only needed three things…” y el final, “Ready? Let’s get started.” Son 98 palabras: se leen
-  con calma en unos 46 segundos, así que sobra tiempo en el minuto.
+- **El texto es el tuyo, acortado.** Son oraciones enteras, en orden y sin cambiar nada: de la primera (“There must be
+  another way,” I told myself, discouraged.) a “I kept falling short.”; de “I didn’t want to do impressions…” a “I only
+  needed three things: the audio, the printed text, and a pencil.” (sin “In my mind…”); las líneas de “To learn
+  words…”, “To learn sounds…” y “For intonation patterns...nothing.”; “That’s why I’ve developed a system…” y el final,
+  “Ready? Let’s get started.” Quedan afuera las oraciones sobre leer sin el audio y sentirse un impostor, y la parte
+  de las investigaciones y los artículos académicos. Son 173 palabras: se leen con calma en unos 85 segundos, así que
+  sobra tiempo en los 2 minutos.
 - **Las 25 palabras en negrita**, cinco de cada cosa:
 
   | Qué se califica | Palabras en negrita |
   | --- | --- |
-  | **Intonation** | There must be another way · One day · the audio, the printed text, and a pencil · Ready? · Let’s get started. |
-  | **Connected speech** | tried to · kept falling · want to · lots of · figured it out |
-  | **Stress** | discouraged · musicality · native · impressions · solution |
-  | **Vowels** | told · pitch · copy · speak · understood |
+  | **Intonation** | There must be another way · the audio, the printed text, and a pencil · To learn words · For intonation patterns...nothing. · Ready? |
+  | **Connected speech** | listening and · kept falling · want to · lots of · figured it out |
+  | **Stress** | discouraged · imitate · musicality · International · accessible |
+  | **Vowels** | told · track · mimic · copy · speak |
   | **Consonants** | rhythm · voice · German · practiced · three things |
 
 - **Los estudiantes ven el texto con las negritas**, sin números ni qué se califica en cada una (la consigna les dice
@@ -34,7 +36,7 @@ se leen en pantalla. El texto aparece cuando empieza el reloj de preparación.
   No está en este repositorio.
 - **No hay límite de estudiantes.** Todos usan el mismo link, al mismo tiempo o no, y si alguien lo hace dos veces,
   quedan los dos intentos (cada uno es una fila).
-- **El reloj** corre solo: 1 minuto para preparar y 1 minuto para leer (`PREP` y `RESPONSE` en
+- **El reloj** corre solo: 1 minuto para preparar y 2 minutos para leer (`PREP` y `RESPONSE` en
   [`js/format.js`](js/format.js); con `CLOCK = false` se apaga, como en la práctica). Es un anillo que se vacía: azul
   mientras preparan y rojo mientras graba. Se pone ámbar en los últimos 10 segundos, y en los últimos 5 se pone rojo y
   parpadea. Suena un pitido justo antes de grabar.

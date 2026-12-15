@@ -1,9 +1,9 @@
 // The intonation exam: one page, read aloud.
 //
-//   The reading   the teacher's text, cut to about a minute of reading (whole
-//                 sentences, in order, nothing reworded). The student prepares
-//                 (one minute), then the microphone records the reading (one
-//                 minute). The clock runs every step by itself.
+//   The reading   the teacher's text, cut to whole sentences (in order, nothing
+//                 reworded): about 85 seconds of reading. The student prepares
+//                 (one minute), then the microphone records the reading (two
+//                 minutes). The clock runs every step by itself.
 //
 // The words in **bold** are what is graded: five for each of intonation,
 // connected speech, stress, vowels and consonants (ITEMS says which is which,
@@ -20,17 +20,18 @@
 export const CLOCK = true;
 
 export const PREP = 60;
-export const RESPONSE = 60;
+export const RESPONSE = 120;
 
 // Without the clock, a recording the student forgets to stop ends by itself
 // after this long.
-export const MAX_RECORDING = 300;
+export const MAX_RECORDING = 480;
 
 // What the exam is worth in the course grade (the teacher's sheet shows it).
 export const WEIGHT = 5;
 
-// How a length of time is said: 60 → "one minute", 50 → "50 seconds", 300 → "5 minutes".
-export const duration = (s) => (s % 60 ? `${s} seconds` : s === 60 ? 'one minute' : `${s / 60} minutes`);
+// How a length of time is said: 60 → "one minute", 50 → "50 seconds", 120 → "two minutes".
+const NUMBERS = ['', 'one', 'two', 'three', 'four', 'five'];
+export const duration = (s) => (s % 60 ? `${s} seconds` : s === 60 ? 'one minute' : `${NUMBERS[s / 60] || s / 60} minutes`);
 
 // What is graded, five words or phrases of each.
 export const CATEGORIES = ['Intonation', 'Connected speech', 'Stress', 'Vowels', 'Consonants'];
@@ -41,43 +42,48 @@ export const READINGS = [
     id: 'r1',
     n: 1,
     title: 'There must be another way',
-    // The teacher's text: its first sentence, then from “I could make the sounds” to
-    // “figured it out” (without the sentences about the audio track, sounding like an
-    // impostor and “In my mind”), then “The solution was simple … a pencil” and the end.
+    // The teacher's text, whole sentences in order: from the start to “I kept falling short.”
+    // (without the audio track's last sentences, about reading alone and sounding like an
+    // impostor), from “I didn’t want to do impressions” to “a pencil” (without “In my mind”),
+    // the lines about words, sounds and intonation patterns, “That’s why I’ve developed a
+    // system…” and the end.
     paragraphs: [
       '“**There must be another way**,” I **told** myself, **discouraged**.',
-      'I could make the sounds, but when I **tried to** mimic the **rhythm**, the **pitch**, and the **musicality** of the German **native** speaker, I **kept falling** short.',
-      'I didn’t **want to** do **impressions**, and **copy** someone else’s **voice**. I wanted to **speak**, understand, and be **understood**, just like any natural-born **German** would. So I **practiced** hard, and did **lots of** research. **One day**, I finally **figured it out**.',
-      'The **solution** was simple. I only needed **three things**: **the audio, the printed text, and a pencil**.',
-      '**Ready?** **Let’s get started.**',
+      'I had spent what seemed like countless hours **listening and** re-listening to a German language audio **track**, trying to **imitate** it as closely as possible.',
+      'I could make the sounds, but when I tried to **mimic** the **rhythm**, the pitch, and the **musicality** of the German native speaker, I **kept falling** short.',
+      'I didn’t **want to** do impressions, and **copy** someone else’s **voice**. I wanted to **speak**, understand, and be understood, just like any natural-born **German** would. So I **practiced** hard, and did **lots of** research. One day, I finally **figured it out**.',
+      'The solution was simple. I only needed **three things**: **the audio, the printed text, and a pencil**.',
+      '**To learn words**, we have written language and dictionaries. To learn sounds, we have romanization and the **International** Phonetic Alphabet (IPA). **For intonation patterns...nothing.**',
+      'That’s why I’ve developed a system to make intonation **accessible** to language learners, so it can be studied and learned just like words and sounds are.',
+      '**Ready?** Let’s get started.',
     ],
     // What each word in bold is graded on, in order.
     items: [
       'Intonation', // There must be another way
       'Vowels', // told
       'Stress', // discouraged
-      'Connected speech', // tried to
+      'Connected speech', // listening and
+      'Vowels', // track
+      'Stress', // imitate
+      'Vowels', // mimic
       'Consonants', // rhythm
-      'Vowels', // pitch
       'Stress', // musicality
-      'Stress', // native
       'Connected speech', // kept falling
       'Connected speech', // want to
-      'Stress', // impressions
       'Vowels', // copy
       'Consonants', // voice
       'Vowels', // speak
-      'Vowels', // understood
       'Consonants', // German
       'Consonants', // practiced
       'Connected speech', // lots of
-      'Intonation', // One day
       'Connected speech', // figured it out
-      'Stress', // solution
       'Consonants', // three things
       'Intonation', // the audio, the printed text, and a pencil
+      'Intonation', // To learn words
+      'Stress', // International
+      'Intonation', // For intonation patterns...nothing.
+      'Stress', // accessible
       'Intonation', // Ready?
-      'Intonation', // Let’s get started.
     ],
   },
 ];
